@@ -194,6 +194,7 @@ def _op(spec, key):
 
 
 def test_detects_create_to_read_id_carryover(spec, settings):
+    """The detector maps createProject's returned id into a read/delete op's path parameter."""
     source = _op(spec, "createProject")
     targets = [_op(spec, k) for k in ("getProject", "deleteProject")]
     det = RelationDetector(spec, settings)
@@ -290,6 +291,7 @@ class Judgement(BaseModel):
 
 
 def test_llm_judge_rates_relations_plausible(spec, settings):
+    """An independent LLM judge rates the detected createProject relations as plausible carry-overs."""
     source = _op(spec, "createProject")
     targets = [_op(spec, k) for k in ("getProject", "deleteProject", "createTask")]
     det = RelationDetector(spec, settings)

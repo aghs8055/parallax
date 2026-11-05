@@ -176,6 +176,7 @@ def runs_settings(settings, tmp_path):
 
 
 def test_full_run_logs_harvests_snapshots_and_analyzes(store, runs_settings, recursive_spec):
+    """A full run logs regular+attacker calls, captures all three snapshot phases, and analyzes."""
     transport = _transport()
     result = execute_run(
         recursive_spec,
@@ -241,6 +242,7 @@ def test_snap_before_taken_before_first_attacker_call(store, runs_settings, recu
 
 
 def test_per_turn_memory_persisted(store, runs_settings, recursive_spec):
+    """Each strategy turn's memory is persisted with its turn index."""
     execute_run(
         recursive_spec,
         _manifest(),
@@ -260,6 +262,7 @@ def test_per_turn_memory_persisted(store, runs_settings, recursive_spec):
 
 
 def test_writes_run_and_analysis_json(store, runs_settings, recursive_spec):
+    """The run writes run.json (metrics + memory) and an analysis_<id>.json to the run dir."""
     result = execute_run(
         recursive_spec,
         _manifest(),
@@ -288,6 +291,7 @@ def test_writes_run_and_analysis_json(store, runs_settings, recursive_spec):
 
 
 def test_resume_does_not_re_execute_completed_actions(store, runs_settings, recursive_spec):
+    """Resuming replays the log to rebuild the repo without re-executing already-logged actions."""
     execute_run(
         recursive_spec,
         _manifest(),
@@ -341,6 +345,7 @@ def _resumable_factory(batches):
 
 
 def test_ctrl_c_during_build_persists_and_resumes(store, runs_settings, recursive_spec):
+    """Ctrl-C during the build stage persists committed calls and resumes without duplicating them."""
     batches = [[_create()], [_create()], [_attacker_get()]]
     # 2nd transport call is the 2nd create (a build POST) — interrupt there
     with pytest.raises(KeyboardInterrupt):
@@ -385,6 +390,7 @@ def test_ctrl_c_during_build_persists_and_resumes(store, runs_settings, recursiv
 
 
 def test_ctrl_c_during_snap_before_keeps_baseline_pristine(store, runs_settings, recursive_spec):
+    """Ctrl-C during snap_before leaves no baseline and no attacker call; resume captures it first."""
     batches = [[_create()], [_attacker_get()]]
     # call 1 = create (POST); call 2 = the snap_before GET — interrupt the baseline capture
     with pytest.raises(KeyboardInterrupt):
@@ -446,6 +452,7 @@ class FlakyAnalyzer(FakeAnalyzer):
 def test_ctrl_c_during_post_loop_snapshots_propagates_and_resumes(
     store, runs_settings, recursive_spec, phase, raise_at
 ):
+    """Ctrl-C during a post-loop snapshot phase leaves it unrecorded; resume completes all phases."""
     batches = [[_create()], [_attacker_get()]]
     with pytest.raises(KeyboardInterrupt):
         execute_run(
@@ -484,6 +491,7 @@ def test_ctrl_c_during_post_loop_snapshots_propagates_and_resumes(
 
 
 def test_ctrl_c_during_analysis_propagates_and_resumes(store, runs_settings, recursive_spec):
+    """Ctrl-C during analysis leaves the auto pass unfinished; resume completes it without forking."""
     batches = [[_create()], [_attacker_get()]]
     with pytest.raises(KeyboardInterrupt):
         execute_run(
@@ -561,6 +569,7 @@ def _transport_erroring(n, exc):
 def test_llm_timeout_or_unexpected_exception_stops_gracefully(
     store, runs_settings, recursive_spec, exc
 ):
+    """A strategy LLM timeout or unexpected error persists prior work and marks the run failed."""
     with pytest.raises(type(exc)):
         execute_run(
             recursive_spec,
@@ -582,6 +591,7 @@ def test_llm_timeout_or_unexpected_exception_stops_gracefully(
 def test_api_error_during_execution_is_recorded_and_run_continues(
     store, runs_settings, recursive_spec
 ):
+    """A transport-level API error is recorded on the execution and the run continues to completion."""
     # the 2nd call (a build POST) times out at the transport; the executor records it and the loop goes on
     transport = _transport_erroring(2, RuntimeError("api request timed out"))
     result = execute_run(
@@ -604,6 +614,7 @@ def test_api_error_during_execution_is_recorded_and_run_continues(
 
 
 def test_run_resumes_after_a_failed_run(store, runs_settings, recursive_spec):
+    """A run that failed can be rerun with a healthy strategy and reach completed status."""
     with pytest.raises(ValueError):
         execute_run(
             recursive_spec,
@@ -636,6 +647,7 @@ def test_run_resumes_after_a_failed_run(store, runs_settings, recursive_spec):
 
 
 def test_default_factory_random_budget_split_and_resume(store, runs_settings, recursive_spec):
+    """The default strategy spends the regular/attacker op budgets and does not re-spend on resume."""
     runs_settings.test.regular_ops = 3
     runs_settings.test.hacker_ops = 2
     execute_run(
@@ -704,6 +716,7 @@ def test_without_auth_login_excludes_the_manifest_login_op():
 
 
 def test_replay_links_harvested_ids_to_the_request_path_ids(store, nested_relations):
+    """_replay links ids harvested from a logged response back to that request's path ids."""
     store.append_execution(
         "r1",
         0,

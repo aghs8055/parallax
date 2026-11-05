@@ -1,6 +1,5 @@
 """Unit tests for `parallax.relations.detector`."""
 
-
 from parallax.relations.detector import RelationDetector
 from parallax.relations.models import (
     EdgeSource,
@@ -51,6 +50,7 @@ def _edge_count(group):
 
 
 def test_clean_detection_skips_revise(recursive_spec, settings):
+    """Clean detection skips revise."""
     detect = FakeChain(_group(_edge()))
     revise = FakeChain(GroupRelations())
     det = _detect(recursive_spec, settings, detect, revise)
@@ -62,6 +62,7 @@ def test_clean_detection_skips_revise(recursive_spec, settings):
 
 
 def test_invalid_edge_triggers_revise_and_is_dropped(recursive_spec, settings):
+    """Invalid edge triggers revise and is dropped."""
     good, bogus = _edge(), _edge(pointer="/properties/ghost")
     detect = FakeChain(_group(good, bogus))
     revise = FakeChain(_group(good))  # model repairs by dropping the bad edge
@@ -75,6 +76,7 @@ def test_invalid_edge_triggers_revise_and_is_dropped(recursive_spec, settings):
 
 
 def test_regressing_revise_keeps_best(recursive_spec, settings):
+    """Regressing revise keeps best."""
     good, bogus = _edge(), _edge(pointer="/properties/ghost")
     detect = FakeChain(_group(good, bogus))
     revise = FakeChain(GroupRelations())  # revise wrongly empties everything
@@ -87,6 +89,7 @@ def test_regressing_revise_keeps_best(recursive_spec, settings):
 
 def test_edge_with_has_relation_false_is_dropped(recursive_spec, settings):
     # Structurally valid edge, but the model's own verdict rejects it -> dropped, no revise.
+    """Edge with has relation false is dropped."""
     rejected = RelationEdge(
         source=EdgeSource(
             status_code="201", media_type="application/json", json_pointer="/properties/id"
@@ -107,6 +110,7 @@ def test_edge_with_has_relation_false_is_dropped(recursive_spec, settings):
 
 
 def test_unknown_target_key_dropped(recursive_spec, settings):
+    """Unknown target key dropped."""
     detect = FakeChain(_group(_edge(), target="ghostOp"))
     revise = FakeChain(GroupRelations())
     det = _detect(recursive_spec, settings, detect, revise)
@@ -133,6 +137,7 @@ class SelectiveChain:
 
 
 def test_detect_groups_runs_batch_and_passes_through_exceptions(recursive_spec, settings):
+    """Detect groups runs batch and passes through exceptions."""
     detect = SelectiveChain(_group(_edge()), raise_for_source="getCategory")
     det = _detect(recursive_spec, settings, detect, FakeChain(GroupRelations()))
 
@@ -146,6 +151,7 @@ def test_detect_groups_runs_batch_and_passes_through_exceptions(recursive_spec, 
 
 
 def test_detect_groups_empty_jobs(recursive_spec, settings):
+    """Detect groups empty jobs."""
     det = _detect(
         recursive_spec, settings, FakeChain(GroupRelations()), FakeChain(GroupRelations())
     )
@@ -155,6 +161,7 @@ def test_detect_groups_empty_jobs(recursive_spec, settings):
 def test_body_edge_expands_across_media_types(petstore_spec, settings):
     # updatePet's request body declares the same Pet schema under 3 media types; a single
     # detected json body edge must be expanded to all of them by the deterministic backstop.
+    """Body edge expands across media types."""
     from parallax.relations.models import EdgeTargetRequestBody
 
     edge = RelationEdge(
@@ -180,6 +187,7 @@ def test_body_edge_expands_across_media_types(petstore_spec, settings):
 
 
 def test_revise_is_bounded_by_max_attempts(recursive_spec, settings):
+    """Revise is bounded by max attempts."""
     settings.relations.max_attempts = 3
     bogus = _group(_edge(pointer="/properties/ghost"))
     detect = FakeChain(bogus)

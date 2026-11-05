@@ -1,10 +1,10 @@
 """Unit tests for `parallax.settings`."""
 
-
 from parallax.settings import load_settings
 
 
 def test_defaults_without_files(tmp_path):
+    """Falls back to built-in defaults when no settings or env files exist."""
     s = load_settings(
         settings_path=str(tmp_path / "none.yaml"),
         env_path=str(tmp_path / ".env"),
@@ -21,6 +21,7 @@ def test_defaults_without_files(tmp_path):
 
 
 def test_analysis_overrides_from_yaml(tmp_path):
+    """Analysis settings are overridden from the YAML file."""
     (tmp_path / "settings.yaml").write_text(
         "analysis:\n  objects_per_call: 3\n  batch_size: 4\n  on_error: continue\n"
     )
@@ -33,6 +34,7 @@ def test_analysis_overrides_from_yaml(tmp_path):
 
 
 def test_overrides_from_yaml(tmp_path):
+    """YAML overrides are applied while un-overridden keys keep defaults."""
     (tmp_path / "settings.yaml").write_text(
         "llm:\n  model: openai/gpt-4\n  temperature: 0.7\ntest:\n  regular_ops: 100\n"
     )
@@ -47,6 +49,7 @@ def test_overrides_from_yaml(tmp_path):
 
 
 def test_secrets_from_env(tmp_path, monkeypatch):
+    """Secrets are read from environment variables."""
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "lf-pub")
     s = load_settings(settings_path=str(tmp_path / "none.yaml"), env_path=str(tmp_path / ".env"))
@@ -55,6 +58,7 @@ def test_secrets_from_env(tmp_path, monkeypatch):
 
 
 def test_secrets_from_env_file(tmp_path, monkeypatch):
+    """Secrets are read from the .env file when not in the environment."""
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     (tmp_path / ".env").write_text("OPENAI_API_KEY=sk-from-file\n")
     s = load_settings(settings_path=str(tmp_path / "none.yaml"), env_path=str(tmp_path / ".env"))
@@ -62,6 +66,7 @@ def test_secrets_from_env_file(tmp_path, monkeypatch):
 
 
 def test_env_var_takes_precedence_over_env_file(tmp_path, monkeypatch):
+    """An environment variable takes precedence over the .env file."""
     monkeypatch.setenv("OPENAI_API_KEY", "sk-from-env")
     (tmp_path / ".env").write_text("OPENAI_API_KEY=sk-from-file\n")
     s = load_settings(settings_path=str(tmp_path / "none.yaml"), env_path=str(tmp_path / ".env"))

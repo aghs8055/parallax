@@ -193,6 +193,7 @@ def test_ai_selects_value_from_opaque_enum(settings):
 
 
 def test_llm_judge_rates_plan_plausible(spec, settings):
+    """An independent LLM judge rates the AI strategy's planned call sequence as sensible exploration."""
     ctx = StrategyContext(
         spec=spec,
         relations=[_relation()],

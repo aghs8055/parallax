@@ -46,6 +46,7 @@ def _spec():
 
 
 def test_operation_view_surfaces_constraints_and_omits_empty(settings):
+    """Turn context exposes param/field constraints and omits empty ones from the prompt."""
     spec = _spec()
     ops = views.operations(spec)
     ctx = StrategyContext(
@@ -65,6 +66,7 @@ def test_operation_view_surfaces_constraints_and_omits_empty(settings):
 
 
 def test_operator_notes_emitted_only_when_access_set(settings):
+    """operator_notes appear in the turn context only when an access description is set."""
     spec = _spec()
     ops = views.operations(spec)
 
@@ -86,6 +88,7 @@ def test_operator_notes_emitted_only_when_access_set(settings):
 
 
 def test_compact_relations_shrinks_edges_to_flow_pairs():
+    """_compact_relations collapses duplicate edges into token-light from/to/into flow pairs."""
     from parallax.strategies.context import _compact_relations
 
     rels = [
@@ -140,6 +143,7 @@ def test_compact_relations_shrinks_edges_to_flow_pairs():
 
 
 def test_attack_fill_context_renders_id_sets_and_plain_ids(nested_spec, nested_relations, settings):
+    """Attack-fill context stringifies victim id-sets and plain ids."""
     ctx = StrategyContext(
         spec=nested_spec,
         relations=nested_relations,

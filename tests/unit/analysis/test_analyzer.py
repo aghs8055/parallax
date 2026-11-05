@@ -10,6 +10,7 @@ from parallax.analysis.models import AnalysisBatch, ObjectVerdict
 
 
 def test_analyze_template_has_only_the_context_variable():
+    """The analyze prompt template exposes only the 'context' variable."""
     # guards against a stray `{...}` in the prose being read as a template variable, which would
     # make every analysis call fail at runtime (it has no value to fill it with).
     text = (Path("parallax/templates/analysis/analyze.md")).read_text(encoding="utf-8")
@@ -47,6 +48,7 @@ def _objects():
 
 
 def test_analyze_batch_passes_access_and_objects_into_context(settings):
+    """analyze_batch passes the access model and objects into the prompt context."""
     chain = FakeChain(
         AnalysisBatch(
             verdicts=[ObjectVerdict(object_key="getPet|petId=7", rationale="match", is_bola=True)]
@@ -61,6 +63,7 @@ def test_analyze_batch_passes_access_and_objects_into_context(settings):
 
 
 def test_analyze_batches_uses_chain_batch(settings):
+    """analyze_batches sends one prompt per object-group via the chain's batch call."""
     chain = FakeChain(AnalysisBatch(verdicts=[]))
     az = Analyzer(settings, chain=chain)
     az.analyze_batches([_objects(), _objects()])
@@ -68,11 +71,13 @@ def test_analyze_batches_uses_chain_batch(settings):
 
 
 def test_model_name_falls_back_to_main_model(settings):
+    """model_name falls back to the main LLM model when no analysis model is set."""
     az = Analyzer(settings, chain=FakeChain(AnalysisBatch()))
     assert az.model_name == settings.llm.model
 
 
 def test_model_name_uses_analysis_model_when_set(settings):
+    """model_name uses the configured analysis model when one is set."""
     settings.llm.analysis_model = "anthropic/claude-opus-4-8"
     az = Analyzer(settings, chain=FakeChain(AnalysisBatch()))
     assert az.model_name == "anthropic/claude-opus-4-8"

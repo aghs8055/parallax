@@ -36,6 +36,7 @@ def _ctx(spec, settings, operations, repo=None, relations=None):
 
 
 def test_path_param_filled_from_harvested_candidate(recursive_spec, settings):
+    """A path param is filled from a harvested candidate id rather than generated."""
     repo = FieldRepo()
     repo.add("createCategory", "/properties/id", 42)
     ctx = _ctx(
@@ -49,6 +50,7 @@ def test_path_param_filled_from_harvested_candidate(recursive_spec, settings):
 
 
 def test_path_param_generated_when_no_candidate(recursive_spec, settings):
+    """A path param is generated from its schema when no candidate is available."""
     ctx = _ctx(recursive_spec, settings, [_op(recursive_spec, "getCategory")])
     strat = RandomStrategy(ctx, max_actions=1, rng=random.Random(0))
 
@@ -58,6 +60,7 @@ def test_path_param_generated_when_no_candidate(recursive_spec, settings):
 
 
 def test_body_is_built_from_leaf_fields(recursive_spec, settings):
+    """The request body is built from the operation's leaf fields."""
     ctx = _ctx(recursive_spec, settings, [_op(recursive_spec, "createCategory")])
     strat = RandomStrategy(ctx, max_actions=1, rng=random.Random(0))
 
@@ -68,6 +71,7 @@ def test_body_is_built_from_leaf_fields(recursive_spec, settings):
 
 
 def test_budget_and_is_done(recursive_spec, settings):
+    """max_actions caps batches across plan() calls and flips is_done when spent."""
     ops = views.operations(recursive_spec)
     ctx = _ctx(recursive_spec, settings, ops)
     strat = RandomStrategy(ctx, max_actions=3, batch_size=2, rng=random.Random(0))
@@ -81,6 +85,7 @@ def test_budget_and_is_done(recursive_spec, settings):
 
 
 def test_no_operations_is_immediately_done(recursive_spec, settings):
+    """With no operations the strategy is immediately done and plans nothing."""
     strat = RandomStrategy(_ctx(recursive_spec, settings, []))
     assert strat.is_done()
     assert strat.plan() == []

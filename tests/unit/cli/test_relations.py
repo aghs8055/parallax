@@ -43,6 +43,7 @@ def _patch(monkeypatch, store):
 
 
 def test_relations_detect_completed(monkeypatch):
+    """Relations detect completed."""
     store = SimpleNamespace()
     _patch(monkeypatch, store)
     monkeypatch.setattr(
@@ -66,6 +67,7 @@ def test_relations_detect_completed(monkeypatch):
 
 
 def test_relations_detect_incomplete_exits_nonzero(monkeypatch):
+    """Relations detect incomplete exits nonzero."""
     store = SimpleNamespace()
     _patch(monkeypatch, store)
     monkeypatch.setattr(
@@ -86,6 +88,7 @@ def test_relations_detect_incomplete_exits_nonzero(monkeypatch):
 
 
 def test_relations_show_cached(monkeypatch):
+    """Relations show cached."""
     store = SimpleNamespace(get_relations=lambda h, m: [_EDGE])
     _patch(monkeypatch, store)
     res = runner.invoke(app, ["relations", "show", "spec.json"], env=WIDE)
@@ -94,6 +97,7 @@ def test_relations_show_cached(monkeypatch):
 
 
 def test_relations_show_missing(monkeypatch):
+    """Relations show missing."""
     store = SimpleNamespace(get_relations=lambda h, m: None)
     _patch(monkeypatch, store)
     res = runner.invoke(app, ["relations", "show", "spec.json"])
@@ -102,6 +106,7 @@ def test_relations_show_missing(monkeypatch):
 
 
 def test_relations_detect_bad_spec_is_clean_error(monkeypatch):
+    """Relations detect bad spec is clean error."""
     monkeypatch.setattr(rel_mod, "Store", lambda db_path: SimpleNamespace())
     monkeypatch.setattr(
         rel_mod, "load_spec", _raise(SpecLoadError("Could not read spec file 'missing.json'"))

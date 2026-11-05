@@ -17,6 +17,7 @@ class _FakeChain:
 
 
 def test_aggregate_passes_context_json_and_returns_report(settings):
+    """Aggregate passes context json and returns report."""
     report = AggregatedReport(
         target_summary="s",
         bola_findings=[
@@ -39,6 +40,7 @@ def test_aggregate_passes_context_json_and_returns_report(settings):
 
 
 def test_model_name_falls_back_to_main_model(settings):
+    """Model name falls back to main model."""
     settings.llm.analysis_model = ""
     settings.llm.model = "main-model"
     agg = ReportAggregator(settings, chain=_FakeChain(AggregatedReport(target_summary="s")))
@@ -46,6 +48,7 @@ def test_model_name_falls_back_to_main_model(settings):
 
 
 def test_model_name_prefers_analysis_model(settings):
+    """Model name prefers analysis model."""
     settings.llm.analysis_model = "judge-model"
     agg = ReportAggregator(settings, chain=_FakeChain(AggregatedReport(target_summary="s")))
     assert agg.model_name == "judge-model"

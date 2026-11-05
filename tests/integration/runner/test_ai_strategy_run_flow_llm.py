@@ -145,6 +145,7 @@ def _require_key(settings):
 
 
 def test_ai_strategy_run_flow_detects_bolas_on_both_layers(settings, tmp_path, capsys):
+    """End-to-end AI run against a live stub detects planted BOLAs, records tokens, and an LLM judge approves."""
     with StubServer() as server:
         spec = build_spec()
         manifest = load_manifest_from_dict(build_manifest_dict(server.base_url))

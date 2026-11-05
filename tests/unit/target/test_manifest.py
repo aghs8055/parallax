@@ -54,6 +54,7 @@ def _valid() -> dict:
 
 
 def test_valid_manifest_parses():
+    """A well-formed manifest parses into the typed model with all auth/user fields populated."""
     m = load_manifest_from_dict(_valid())
     assert isinstance(m, TargetManifest)
     assert m.base_url == "http://localhost:3000"
@@ -71,10 +72,12 @@ def test_valid_manifest_parses():
 
 
 def test_access_defaults_to_empty_when_omitted():
+    """The access description defaults to an empty string when omitted."""
     assert load_manifest_from_dict(_valid()).access == ""
 
 
 def test_access_description_is_carried():
+    """A provided access description is carried through onto the parsed manifest."""
     data = _valid()
     data["access"] = "A user may read and write only their own basket and orders."
     m = load_manifest_from_dict(data)
@@ -82,18 +85,21 @@ def test_access_description_is_carried():
 
 
 def test_version_defaults_to_supported_when_omitted():
+    """An omitted version defaults to the supported version (1)."""
     data = _valid()
     del data["version"]
     assert load_manifest_from_dict(data).version == 1
 
 
 def test_base_url_trailing_slash_stripped():
+    """A trailing slash on base_url is stripped during parsing."""
     data = _valid()
     data["base_url"] = "http://localhost:3000/"
     assert load_manifest_from_dict(data).base_url == "http://localhost:3000"
 
 
 def test_file_spec_kind_accepts_plain_path():
+    """A file-kind spec accepts a plain filesystem path as its value."""
     data = _valid()
     data["spec"] = {"kind": "file", "value": "/abs/openapi.json"}
     m = load_manifest_from_dict(data)
@@ -102,6 +108,7 @@ def test_file_spec_kind_accepts_plain_path():
 
 
 def test_no_auth_is_valid():
+    """An empty auth block is valid, leaving login/extract/inject all None."""
     data = _valid()
     data["auth"] = {}
     m = load_manifest_from_dict(data)
@@ -111,6 +118,7 @@ def test_no_auth_is_valid():
 
 
 def test_basic_auth_is_inject_only():
+    """Basic auth is expressed as an inject-only block with no login or extract."""
     data = _valid()
     data["auth"] = {
         "inject": {
@@ -126,6 +134,7 @@ def test_basic_auth_is_inject_only():
 
 
 def test_session_auth_extracts_and_replays_cookie():
+    """Session auth extracts a cookie on login and injects it back as a cookie."""
     data = _valid()
     data["auth"]["extract"] = {"from": "cookie", "path": "session"}
     data["auth"]["inject"] = {"into": "cookie", "name": "session", "value": "{{credential}}"}
@@ -137,6 +146,7 @@ def test_session_auth_extracts_and_replays_cookie():
 
 
 def test_login_headers_default_to_empty():
+    """Login headers default to an empty dict when omitted."""
     data = _valid()
     del data["auth"]["login"]["headers"]
     m = load_manifest_from_dict(data)
@@ -145,6 +155,7 @@ def test_login_headers_default_to_empty():
 
 
 def test_arbitrary_user_vars_allowed():
+    """Users may carry arbitrary named vars beyond email/password."""
     data = _valid()
     data["users"]["regular"]["vars"] = {"username": "u", "pin": "1234", "tenant": "42"}
     m = load_manifest_from_dict(data)
@@ -157,6 +168,7 @@ def test_arbitrary_user_vars_allowed():
 
 
 def test_unsupported_version_rejected():
+    """An unsupported version is rejected with a validation error."""
     data = _valid()
     data["version"] = 2
     with pytest.raises(ManifestValidationError):
@@ -164,6 +176,7 @@ def test_unsupported_version_rejected():
 
 
 def test_non_http_base_url_rejected():
+    """A base_url without an http(s) scheme is rejected."""
     data = _valid()
     data["base_url"] = "localhost:3000"
     with pytest.raises(ManifestValidationError):
@@ -171,6 +184,7 @@ def test_non_http_base_url_rejected():
 
 
 def test_url_spec_without_http_value_rejected():
+    """A url-kind spec whose value is not an http(s) URL is rejected."""
     data = _valid()
     data["spec"] = {"kind": "url", "value": "./openapi.json"}
     with pytest.raises(ManifestValidationError):
@@ -178,6 +192,7 @@ def test_url_spec_without_http_value_rejected():
 
 
 def test_login_path_must_be_relative():
+    """An absolute login path (full URL) is rejected; it must be relative."""
     data = _valid()
     data["auth"]["login"]["path"] = "http://elsewhere/login"
     with pytest.raises(ManifestValidationError):
@@ -185,6 +200,7 @@ def test_login_path_must_be_relative():
 
 
 def test_unknown_login_method_rejected():
+    """An unrecognized login HTTP method is rejected."""
     data = _valid()
     data["auth"]["login"]["method"] = "FETCH"
     with pytest.raises(ManifestValidationError):
@@ -192,6 +208,7 @@ def test_unknown_login_method_rejected():
 
 
 def test_extract_without_login_rejected():
+    """An extract step without a login step is rejected as incoherent auth."""
     data = _valid()
     del data["auth"]["login"]
     with pytest.raises(ManifestValidationError):
@@ -199,6 +216,7 @@ def test_extract_without_login_rejected():
 
 
 def test_login_without_inject_rejected():
+    """A login step with no inject step is rejected as incoherent auth."""
     data = _valid()
     del data["auth"]["inject"]
     with pytest.raises(ManifestValidationError):
@@ -206,6 +224,7 @@ def test_login_without_inject_rejected():
 
 
 def test_inject_credential_without_extract_rejected():
+    """Injecting {{credential}} with no extract step to produce it is rejected."""
     data = _valid()
     data["auth"] = {
         "inject": {"into": "header", "name": "Authorization", "value": "Bearer {{credential}}"}
@@ -215,6 +234,7 @@ def test_inject_credential_without_extract_rejected():
 
 
 def test_empty_extract_path_rejected():
+    """A blank extract path is rejected."""
     data = _valid()
     data["auth"]["extract"]["path"] = "  "
     with pytest.raises(ManifestValidationError):
@@ -222,6 +242,7 @@ def test_empty_extract_path_rejected():
 
 
 def test_empty_inject_name_rejected():
+    """A blank inject name is rejected."""
     data = _valid()
     data["auth"]["inject"]["name"] = ""
     with pytest.raises(ManifestValidationError):
@@ -229,6 +250,7 @@ def test_empty_inject_name_rejected():
 
 
 def test_missing_attacker_user_rejected():
+    """A manifest missing the required attacker user is rejected."""
     data = _valid()
     del data["users"]["attacker"]
     with pytest.raises(ManifestValidationError):
@@ -236,6 +258,7 @@ def test_missing_attacker_user_rejected():
 
 
 def test_empty_user_var_value_rejected():
+    """A blank user var value is rejected."""
     data = _valid()
     data["users"]["regular"]["vars"]["password"] = "  "
     with pytest.raises(ManifestValidationError):
@@ -243,6 +266,7 @@ def test_empty_user_var_value_rejected():
 
 
 def test_unknown_top_level_key_rejected():
+    """An unknown top-level key is rejected."""
     data = _valid()
     data["extra"] = "nope"
     with pytest.raises(ManifestValidationError):
@@ -250,6 +274,7 @@ def test_unknown_top_level_key_rejected():
 
 
 def test_unknown_auth_key_rejected():
+    """An unknown key inside the auth block is rejected."""
     data = _valid()
     data["auth"]["type"] = "bearer"
     with pytest.raises(ManifestValidationError):
@@ -257,6 +282,7 @@ def test_unknown_auth_key_rejected():
 
 
 def test_non_object_root_rejected():
+    """A non-object JSON root (e.g. a list) is rejected with a parse error."""
     with pytest.raises(ManifestParseError):
         load_manifest_from_dict(["not", "an", "object"])  # type: ignore[arg-type]
 
@@ -267,22 +293,26 @@ def test_non_object_root_rejected():
 
 
 def test_load_from_json_string():
+    """A manifest can be loaded from a JSON string."""
     m = load_manifest_from_json(json.dumps(_valid()))
     assert m.auth.extract is not None
     assert m.auth.extract.source is ExtractFrom.body
 
 
 def test_malformed_json_rejected():
+    """Malformed JSON is rejected with a parse error."""
     with pytest.raises(ManifestParseError):
         load_manifest_from_json("{not json")
 
 
 def test_load_from_file(tmp_path):
+    """A manifest can be loaded from a file on disk."""
     path = tmp_path / "manifest.json"
     path.write_text(json.dumps(_valid()), encoding="utf-8")
     assert load_manifest(str(path)).base_url == "http://localhost:3000"
 
 
 def test_missing_file_rejected(tmp_path):
+    """Loading a nonexistent manifest file raises a read error."""
     with pytest.raises(ManifestReadError):
         load_manifest(str(tmp_path / "nope.json"))

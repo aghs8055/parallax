@@ -90,6 +90,7 @@ def _seed(store: Store) -> None:
 
 
 def test_aggregate_run_produces_discriminating_report(settings, tmp_path):
+    """Aggregation surfaces the confirmed cross-user read as a BOLA and omits the self-inflicted 500."""
     store = Store(db_path=str(tmp_path / "agg.db"))
     _seed(store)
 
@@ -121,6 +122,7 @@ class Judgement(BaseModel):
 
 
 def test_llm_judge_rates_report_sound(settings, tmp_path):
+    """An independent LLM judge rates the aggregated report's BOLA classification defensible."""
     store = Store(db_path=str(tmp_path / "agg.db"))
     _seed(store)
     report = aggregate_run("r", settings, store, access_description=OWNER_ONLY).report

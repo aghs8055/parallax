@@ -18,32 +18,38 @@ def store(tmp_path):
 
 
 def test_cache_miss(store):
+    """Cache miss."""
     assert store.get_relations("abc", "gpt-4") is None
 
 
 def test_save_and_load_relations(store):
+    """Save and load relations."""
     rels = [{"source": "listUsers", "target": "getUser", "field": "id"}]
     store.save_relations("abc", "gpt-4", rels)
     assert store.get_relations("abc", "gpt-4") == rels
 
 
 def test_cache_is_model_specific(store):
+    """Cache is model specific."""
     store.save_relations("abc", "gpt-4", [{"x": 1}])
     assert store.get_relations("abc", "claude-3") is None
 
 
 def test_cache_is_spec_specific(store):
+    """Cache is spec specific."""
     store.save_relations("hash-a", "gpt-4", [{"x": 1}])
     assert store.get_relations("hash-b", "gpt-4") is None
 
 
 def test_overwrite_cache(store):
+    """Overwrite cache."""
     store.save_relations("abc", "gpt-4", [{"x": 1}])
     store.save_relations("abc", "gpt-4", [{"x": 2}])
     assert store.get_relations("abc", "gpt-4") == [{"x": 2}]
 
 
 def test_relation_tokens_stored_separately(store):
+    """Relation tokens stored separately."""
     tokens = {"input_tokens": 30, "output_tokens": 7, "total_tokens": 37}
     store.save_relations("abc", "gpt-4", [{"x": 1}], tokens=tokens)
     assert store.get_relation_tokens("abc", "gpt-4") == tokens
@@ -51,6 +57,7 @@ def test_relation_tokens_stored_separately(store):
 
 
 def test_relation_tokens_absent_is_none(store):
+    """Relation tokens absent is none."""
     store.save_relations("abc", "gpt-4", [{"x": 1}])
     assert store.get_relation_tokens("abc", "gpt-4") is None
 
@@ -61,10 +68,12 @@ def test_relation_tokens_absent_is_none(store):
 
 
 def test_group_results_empty(store):
+    """Group results empty."""
     assert store.get_group_results("h", "m") == {}
 
 
 def test_save_and_get_group_result(store):
+    """Save and get group result."""
     store.save_group_result("h", "m", "createPet", 0, "done", result=[{"e": 1}])
     got = store.get_group_results("h", "m")
     assert got[("createPet", 0)]["status"] == "done"
@@ -72,6 +81,7 @@ def test_save_and_get_group_result(store):
 
 
 def test_save_group_failed_carries_error(store):
+    """Save group failed carries error."""
     store.save_group_result("h", "m", "createPet", 1, "failed", error="boom")
     got = store.get_group_results("h", "m")[("createPet", 1)]
     assert got["status"] == "failed"
@@ -80,6 +90,7 @@ def test_save_group_failed_carries_error(store):
 
 
 def test_group_result_upsert(store):
+    """Group result upsert."""
     store.save_group_result("h", "m", "createPet", 0, "failed", error="boom")
     store.save_group_result("h", "m", "createPet", 0, "done", result=[{"e": 2}])
     got = store.get_group_results("h", "m")[("createPet", 0)]
@@ -88,6 +99,7 @@ def test_group_result_upsert(store):
 
 
 def test_group_results_scoped_by_spec_and_model(store):
+    """Group results scoped by spec and model."""
     store.save_group_result("h", "m", "op", 0, "done", result=[])
     assert store.get_group_results("other", "m") == {}
     assert store.get_group_results("h", "other") == {}
@@ -112,6 +124,7 @@ def _run(run_id: str = "run-001", **kwargs) -> RunRecord:
 
 
 def test_create_and_get_run(store):
+    """Create and get run."""
     store.create_run(_run("r1"))
     r = store.get_run("r1")
     assert r is not None
@@ -120,10 +133,12 @@ def test_create_and_get_run(store):
 
 
 def test_get_missing_run(store):
+    """Get missing run."""
     assert store.get_run("nope") is None
 
 
 def test_update_run_status(store):
+    """Update run status."""
     store.create_run(_run("r2"))
     store.update_run("r2", status="completed", findings_json='{"count":3}')
     r = store.get_run("r2")
@@ -132,20 +147,24 @@ def test_update_run_status(store):
 
 
 def test_update_nonexistent_run_is_noop(store):
+    """Update nonexistent run is noop."""
     store.update_run("ghost", status="completed")  # must not raise
 
 
 def test_list_runs_respects_limit(store):
+    """List runs respects limit."""
     for i in range(5):
         store.create_run(_run(f"r{i}"))
     assert len(store.list_runs(limit=3)) == 3
 
 
 def test_list_runs_empty(store):
+    """List runs empty."""
     assert store.list_runs() == []
 
 
 def test_list_runs_returns_detached_objects(store):
+    """List runs returns detached objects."""
     store.create_run(_run("r1"))
     runs = store.list_runs()
     # Access attributes outside session — must not raise DetachedInstanceError
@@ -158,6 +177,7 @@ def test_list_runs_returns_detached_objects(store):
 
 
 def test_snapshot_save_and_load(store):
+    """Snapshot save and load."""
     store.save_snapshot(
         "run1",
         "snap_before",
@@ -179,11 +199,13 @@ def test_snapshot_save_and_load(store):
 
 
 def test_snapshot_is_run_scoped(store):
+    """Snapshot is run scoped."""
     store.save_snapshot("run1", "snap_before", "getPet", "getPet|petId=7", "done")
     assert store.get_snapshots("run2") == []
 
 
 def test_snapshot_upsert_on_same_unit(store):
+    """Snapshot upsert on same unit."""
     store.save_snapshot("run1", "snap_hacker", "getPet", "getPet|petId=7", "failed", error="boom")
     store.save_snapshot(
         "run1",
@@ -201,6 +223,7 @@ def test_snapshot_upsert_on_same_unit(store):
 
 
 def test_snapshot_phases_coexist(store):
+    """Snapshot phases coexist."""
     for phase in ("snap_before", "snap_hacker", "snap_after"):
         store.save_snapshot("run1", phase, "getPet", "getPet|petId=7", "done", status_code=200)
     phases = {s["phase"] for s in store.get_snapshots("run1")}
@@ -213,6 +236,7 @@ def test_snapshot_phases_coexist(store):
 
 
 def test_analysis_item_checkpoint_roundtrip(store):
+    """Analysis item checkpoint roundtrip."""
     store.start_analysis("an1", "run1", "claude", "deadbeef", {"objects_per_call": 5})
     store.save_analysis_item("an1", "getPet|petId=7", "done", verdict={"is_bola": True})
     items = store.get_analysis_items("an1")
@@ -221,6 +245,7 @@ def test_analysis_item_checkpoint_roundtrip(store):
 
 
 def test_analysis_item_upsert(store):
+    """Analysis item upsert."""
     store.save_analysis_item("an1", "obj", "failed", error="boom")
     store.save_analysis_item("an1", "obj", "done", verdict={"is_bola": False})
     items = store.get_analysis_items("an1")
@@ -229,6 +254,7 @@ def test_analysis_item_upsert(store):
 
 
 def test_finish_analysis_writes_findings(store):
+    """Finish analysis writes findings."""
     store.start_analysis("an1", "run1", "claude", "h", {})
     store.finish_analysis("an1", [{"object_key": "x", "is_bola": True}])
     rec = store.get_analysis("an1")
@@ -237,6 +263,7 @@ def test_finish_analysis_writes_findings(store):
 
 
 def test_finish_analysis_stores_tokens_separately(store):
+    """Finish analysis stores tokens separately."""
     store.start_analysis("an1", "run1", "claude", "h", {})
     tokens = {"input_tokens": 12, "output_tokens": 3, "total_tokens": 15}
     store.finish_analysis("an1", [{"object_key": "x", "is_bola": False}], tokens=tokens)
@@ -244,6 +271,7 @@ def test_finish_analysis_stores_tokens_separately(store):
 
 
 def test_aggregated_report_tokens_round_trip(store):
+    """Aggregated report tokens round trip."""
     tokens = {"input_tokens": 80, "output_tokens": 20, "total_tokens": 100}
     store.save_aggregated_report(
         "run1", "an1", "judge", {"report": {"target_summary": "s"}}, tokens=tokens
@@ -253,6 +281,7 @@ def test_aggregated_report_tokens_round_trip(store):
 
 
 def test_multiple_analyses_per_run(store):
+    """Multiple analyses per run."""
     store.start_analysis("an1", "run1", "claude", "h1", {})
     store.start_analysis("an2", "run1", "gpt", "h2", {})
     listed = store.list_analyses("run1")
@@ -261,6 +290,7 @@ def test_multiple_analyses_per_run(store):
 
 
 def test_get_missing_analysis_is_none(store):
+    """Get missing analysis is none."""
     assert store.get_analysis("ghost") is None
 
 
@@ -270,6 +300,7 @@ def test_get_missing_analysis_is_none(store):
 
 
 def test_strategy_memory_persists_tokens(store):
+    """Strategy memory persists tokens."""
     store.save_strategy_memory(
         "run1",
         "run",
@@ -283,12 +314,14 @@ def test_strategy_memory_persists_tokens(store):
 
 
 def test_strategy_memory_tokens_default_none(store):
+    """Strategy memory tokens default none."""
     store.save_strategy_memory("run1", "run", 0, {"notes": "n"})
     [row] = store.get_strategy_memories("run1")
     assert row["tokens"] is None
 
 
 def test_strategy_memory_upsert_overwrites_tokens(store):
+    """Strategy memory upsert overwrites tokens."""
     store.save_strategy_memory("run1", "run", 0, {}, tokens={"total_tokens": 5})
     store.save_strategy_memory("run1", "run", 0, {"notes": "redone"}, tokens={"total_tokens": 9})
     [row] = store.get_strategy_memories("run1")

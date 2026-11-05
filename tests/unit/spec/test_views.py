@@ -6,18 +6,21 @@ from parallax.spec import views
 
 
 def test_operations_keyed_by_operation_id(petstore_spec):
+    """Keys operations by their operationId."""
     keys = {o.key for o in views.operations(petstore_spec)}
     assert "addPet" in keys
     assert "getPetById" in keys
 
 
 def test_operation_carries_method_and_path(petstore_spec):
+    """Each operation carries its HTTP method and path."""
     get = _op(petstore_spec, "getPetById")
     assert get.method == "GET"
     assert get.path == "/pet/{petId}"
 
 
 def test_operation_key_falls_back_to_method_path():
+    """Operation key falls back to 'METHOD /path' when no operationId is set."""
     from parallax.spec import load_spec_from_dict
 
     doc = {
@@ -55,6 +58,7 @@ def test_duplicate_operation_id_disambiguated_to_method_path():
 
 
 def test_leaf_fields_build_property_pointers(recursive_spec):
+    """Builds JSON pointers for each leaf property field."""
     create = _op(recursive_spec, "createCategory")
     resp = _json_response(recursive_spec, create, "201")
     pointers = {f.json_pointer for f in resp.fields}
@@ -63,6 +67,7 @@ def test_leaf_fields_build_property_pointers(recursive_spec):
 
 
 def test_leaf_fields_resolve_refs_with_type_and_format(recursive_spec):
+    """Resolves referenced leaf fields, carrying their type and format."""
     create = _op(recursive_spec, "createCategory")
     resp = _json_response(recursive_spec, create, "201")
     id_field = next(f for f in resp.fields if f.json_pointer == "/properties/id")
@@ -71,6 +76,7 @@ def test_leaf_fields_resolve_refs_with_type_and_format(recursive_spec):
 
 
 def test_recursive_ref_is_cut_after_one_level(recursive_spec):
+    """Cuts recursive references after one level so expansion terminates."""
     create = _op(recursive_spec, "createCategory")
     resp = _json_response(recursive_spec, create, "201")
     pointers = {f.json_pointer for f in resp.fields}
@@ -81,12 +87,14 @@ def test_recursive_ref_is_cut_after_one_level(recursive_spec):
 
 
 def test_additional_properties_pointer(petstore_spec):
+    """Emits an /additionalProperties pointer for a map-typed schema."""
     inv = _op(petstore_spec, "getInventory")
     resp = _json_response(petstore_spec, inv, "200")
     assert any(f.json_pointer == "/additionalProperties" for f in resp.fields)
 
 
 def test_leaf_fields_of_none_is_empty(recursive_spec):
+    """Returns no leaf fields for a None schema."""
     assert views.leaf_fields(recursive_spec, None) == []
 
 
@@ -94,6 +102,7 @@ def test_leaf_fields_of_none_is_empty(recursive_spec):
 
 
 def test_parameters_resolved_with_location_and_type(recursive_spec):
+    """Resolves parameters with name, location, type, and required flag."""
     get = _op(recursive_spec, "getCategory")
     params = views.parameters(recursive_spec, get)
     assert len(params) == 1
@@ -102,6 +111,7 @@ def test_parameters_resolved_with_location_and_type(recursive_spec):
 
 
 def test_request_body_fields(recursive_spec):
+    """Extracts request body media type and its field pointers."""
     create = _op(recursive_spec, "createCategory")
     bodies = views.request_bodies(recursive_spec, create)
     assert bodies[0].media_type == "application/json"
@@ -159,12 +169,14 @@ def _constraints_spec():
 
 
 def test_parameter_carries_enum_constraint():
+    """Parameter carries its enum constraint."""
     spec = _constraints_spec()
     p = next(p for p in views.parameters(spec, _op(spec, "createItem")) if p.name == "status")
     assert p.constraints == {"enum": ["active", "archived"]}
 
 
 def test_body_field_carries_value_constraints():
+    """Body fields carry value constraints (pattern, length, min/max, description)."""
     spec = _constraints_spec()
     fields = views.request_bodies(spec, _op(spec, "createItem"))[0].fields
     code = next(f for f in fields if f.json_pointer == "/properties/code")
@@ -179,6 +191,7 @@ def test_body_field_carries_value_constraints():
 
 
 def test_unconstrained_field_has_empty_constraints():
+    """An unconstrained field has an empty constraints mapping."""
     spec = _constraints_spec()
     fields = views.request_bodies(spec, _op(spec, "createItem"))[0].fields
     name = next(f for f in fields if f.json_pointer == "/properties/name")
@@ -189,10 +202,12 @@ def test_unconstrained_field_has_empty_constraints():
 
 
 def test_spec_hash_is_stable(recursive_spec):
+    """spec_hash is stable across repeated calls on the same spec."""
     assert views.spec_hash(recursive_spec) == views.spec_hash(recursive_spec)
 
 
 def test_spec_hash_differs_by_content(recursive_spec, petstore_spec):
+    """spec_hash differs for specs with different content."""
     assert views.spec_hash(recursive_spec) != views.spec_hash(petstore_spec)
 
 
@@ -200,33 +215,40 @@ def test_spec_hash_differs_by_content(recursive_spec, petstore_spec):
 
 
 def test_data_values_drops_properties():
+    """data_values resolves a /properties pointer to the field's value."""
     assert views.data_values({"id": 7, "name": "x"}, "/properties/id") == [7]
 
 
 def test_data_values_root_pointer_returns_whole_node():
+    """data_values with the root pointer returns the whole node."""
     assert views.data_values({"id": 7}, "/") == [{"id": 7}]
 
 
 def test_data_values_fans_out_array_items():
+    """data_values fans out /items across every array element."""
     data = [{"id": 1}, {"id": 2}, {"id": 3}]
     assert views.data_values(data, "/items/properties/id") == [1, 2, 3]
 
 
 def test_data_values_fans_out_additional_properties():
+    """data_values fans out /additionalProperties across every map value."""
     data = {"a": {"id": 1}, "b": {"id": 2}}
     assert sorted(views.data_values(data, "/additionalProperties/properties/id")) == [1, 2]
 
 
 def test_data_values_missing_key_yields_nothing():
+    """data_values yields nothing when the pointed-at key is absent."""
     assert views.data_values({"name": "x"}, "/properties/id") == []
 
 
 def test_data_values_type_mismatch_is_skipped():
+    """data_values skips a node whose shape does not match the pointer."""
     # pointer expects an array but data is a dict
     assert views.data_values({"id": 1}, "/items/properties/id") == []
 
 
 def test_data_values_recurses_to_full_depth():
+    """data_values harvests matching values at every depth of a recursive structure."""
     data = {
         "id": 1,
         "subcategories": [
@@ -262,19 +284,23 @@ def _opref(method, path):
 
 
 def test_is_create_operation_post_creates():
+    """POST is treated as a create operation."""
     assert views.is_create_operation(_opref("POST", "/addresses"))
 
 
 def test_is_create_operation_put_to_collection_creates():
+    """PUT to a collection path is treated as a create operation."""
     # PUT to a collection path (no trailing id) appends a new object — e.g. a review.
     assert views.is_create_operation(_opref("PUT", "/products/{id}/reviews"))
 
 
 def test_is_create_operation_put_to_object_updates():
+    """PUT to an object path (with id) is an update, not a create."""
     assert not views.is_create_operation(_opref("PUT", "/addresses/{id}"))
 
 
 def test_is_create_operation_patch_and_delete_and_get_are_not_creates():
+    """PATCH, DELETE, and GET are not create operations."""
     assert not views.is_create_operation(_opref("PATCH", "/products/reviews"))
     assert not views.is_create_operation(_opref("DELETE", "/addresses/{id}"))
     assert not views.is_create_operation(_opref("GET", "/addresses"))

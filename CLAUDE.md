@@ -59,7 +59,7 @@ do merge to main.
   `tmp_path` fixture for any file I/O.
 - Tests **mirror the package**: `parallax/<sub>/<mod>.py` → `tests/unit/<sub>/test_<mod>.py`. No
   `__init__.py` in `tests/`; pytest runs with `--import-mode=importlib`. Test files carry a **module**
-  docstring; individual test functions rely on descriptive names instead (the one docstring exception).
+  docstring, and every test function has a one-line docstring stating the behaviour it verifies.
 - Config files (`requirements.txt`, `settings.yaml`) stay terse: pin versions / set values, no
   narrative comments. `settings.yaml` may keep a short inline note where a value's range is non-obvious.
 - Simple > clever. Complexity must originate from the problem, not the implementation.

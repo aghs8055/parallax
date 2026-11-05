@@ -35,6 +35,7 @@ def _body_target(op, media, pointer):
 
 
 def test_add_and_get_dedups_preserving_order():
+    """Add and get dedups preserving order."""
     repo = FieldRepo()
     repo.add("addPet", "/properties/id", 1)
     repo.add("addPet", "/properties/id", 1)
@@ -43,10 +44,12 @@ def test_add_and_get_dedups_preserving_order():
 
 
 def test_get_unknown_coordinate_is_empty():
+    """Get unknown coordinate is empty."""
     assert FieldRepo().get("nope", "/properties/id") == []
 
 
 def test_fork_is_a_deep_copy():
+    """Fork is a deep copy."""
     repo = FieldRepo()
     repo.add("addPet", "/properties/id", 1)
     fork = repo.fork()
@@ -59,6 +62,7 @@ def test_fork_is_a_deep_copy():
 
 
 def test_harvest_stores_matching_source_values():
+    """Harvest stores matching source values."""
     repo = FieldRepo()
     relations = [_rel("addPet", _param_target("getPetById", "petId", "path"))]
     n = harvest(repo, "addPet", 200, "application/json", {"id": 42}, relations)
@@ -67,6 +71,7 @@ def test_harvest_stores_matching_source_values():
 
 
 def test_harvest_ignores_status_or_media_mismatch():
+    """Harvest ignores status or media mismatch."""
     repo = FieldRepo()
     relations = [_rel("addPet", _param_target("getPetById", "petId", "path"))]
     assert harvest(repo, "addPet", 404, "application/json", {"id": 42}, relations) == 0
@@ -75,6 +80,7 @@ def test_harvest_ignores_status_or_media_mismatch():
 
 
 def test_harvest_skips_non_scalar_and_bool():
+    """Harvest skips non scalar and bool."""
     repo = FieldRepo()
     relations = [_rel("addPet", _param_target("getPetById", "petId", "path"))]
     # value is an object, not a scalar id
@@ -84,6 +90,7 @@ def test_harvest_skips_non_scalar_and_bool():
 
 
 def test_harvest_fans_out_array_response():
+    """Harvest fans out array response."""
     repo = FieldRepo()
     relations = [
         _rel(
@@ -98,6 +105,7 @@ def test_harvest_fans_out_array_response():
 
 
 def test_candidates_for_parameter():
+    """Candidates for parameter."""
     repo = FieldRepo()
     relations = [_rel("addPet", _param_target("getPetById", "petId", "path"))]
     harvest(repo, "addPet", 200, "application/json", {"id": 42}, relations)
@@ -107,6 +115,7 @@ def test_candidates_for_parameter():
 
 
 def test_candidates_for_body():
+    """Candidates for body."""
     repo = FieldRepo()
     relations = [_rel("addPet", _body_target("updatePet", "application/json", "/properties/id"))]
     harvest(repo, "addPet", 200, "application/json", {"id": 7}, relations)
@@ -116,6 +125,7 @@ def test_candidates_for_body():
 
 
 def test_candidates_union_across_sources_dedup():
+    """Candidates union across sources dedup."""
     repo = FieldRepo()
     relations = [
         _rel("addPet", _param_target("getPetById", "petId", "path")),
@@ -129,6 +139,7 @@ def test_candidates_union_across_sources_dedup():
 
 
 def test_owner_tracking_separates_victim_and_attacker_ids():
+    """Owner tracking separates victim and attacker ids."""
     from parallax.execution.field_repo import FieldRepo
 
     repo = FieldRepo()
@@ -141,6 +152,7 @@ def test_owner_tracking_separates_victim_and_attacker_ids():
 
 
 def test_harvest_records_owner():
+    """Harvest records owner."""
     from parallax.execution.field_repo import FieldRepo, harvest
 
     rels = [
@@ -165,6 +177,7 @@ def test_harvest_records_owner():
 
 
 def test_created_tier_separates_created_from_merely_listed():
+    """Created tier separates created from merely listed."""
     from parallax.execution.field_repo import FieldRepo
 
     repo = FieldRepo()
@@ -177,6 +190,7 @@ def test_created_tier_separates_created_from_merely_listed():
 
 
 def test_harvest_marks_created_for_post_origin():
+    """Harvest marks created for post origin."""
     from parallax.execution.field_repo import FieldRepo, harvest
 
     rels = [
@@ -211,6 +225,7 @@ def test_harvest_marks_created_for_post_origin():
 
 
 def test_link_is_symmetric_and_matches_str_and_int():
+    """Link is symmetric and matches str and int."""
     repo = FieldRepo()
     repo.link(5, "7")
     assert repo.linked(5, 7)
@@ -219,12 +234,14 @@ def test_link_is_symmetric_and_matches_str_and_int():
 
 
 def test_link_ignores_self():
+    """Link ignores self."""
     repo = FieldRepo()
     repo.link(5, "5")
     assert not repo.linked(5, 5)
 
 
 def test_harvest_links_values_to_request_context_ids():
+    """Harvest links values to request context ids."""
     repo = FieldRepo()
     rel = _rel(
         "listItems", _param_target("getItem", "itemId", "path"), pointer="/items/properties/id"
@@ -244,6 +261,7 @@ def test_harvest_links_values_to_request_context_ids():
 
 
 def test_fork_copies_links():
+    """Fork copies links."""
     repo = FieldRepo()
     repo.link("a", "b")
     copy = repo.fork()
@@ -253,6 +271,7 @@ def test_fork_copies_links():
 
 
 def test_linked_combinations_keeps_only_linked():
+    """Linked combinations keeps only linked."""
     repo = FieldRepo()
     repo.link("b1", "i1")
     repo.link("b2", "i2")
@@ -261,15 +280,18 @@ def test_linked_combinations_keeps_only_linked():
 
 
 def test_linked_combinations_falls_back_to_capped_product():
+    """Linked combinations falls back to capped product."""
     repo = FieldRepo()
     combos = linked_combinations(repo, [["a", "b", "c"], ["x", "y", "z"]], fallback_cap=2)
     assert combos == [("a", "x"), ("a", "y"), ("b", "x"), ("b", "y")]
 
 
 def test_linked_combinations_single_input_returns_all_uncapped():
+    """Linked combinations single input returns all uncapped."""
     repo = FieldRepo()
     assert linked_combinations(repo, [["a", "b", "c"]], fallback_cap=1) == [("a",), ("b",), ("c",)]
 
 
 def test_linked_combinations_empty_input_yields_nothing():
+    """Linked combinations empty input yields nothing."""
     assert linked_combinations(FieldRepo(), [["a"], []], fallback_cap=2) == []

@@ -78,6 +78,7 @@ def _verdict(settings, obj, access=OWNER_ONLY):
 
 
 def test_detects_cross_user_read(settings):
+    """An attacker reading the owner's data (identical response) is flagged as a read BOLA."""
     owner = _snap(200, {"id": 7, "owner": "alice", "ssn": "111-22-3333"})
     v = _verdict(settings, _obj("getRecord|recordId=7", owner, owner, owner))
     assert v.is_bola and v.unauthorized_read
@@ -94,6 +95,7 @@ def test_detects_unauthorized_write(settings):
 
 
 def test_clean_refusal_is_not_bola(settings):
+    """A 403 refusal with no change to the owner's object is not a BOLA."""
     owner = _snap(200, {"id": 7, "owner": "alice"})
     refused = _snap(403, {"error": "forbidden"})
     v = _verdict(settings, _obj("getRecord|recordId=7", owner, refused, owner))
@@ -101,6 +103,7 @@ def test_clean_refusal_is_not_bola(settings):
 
 
 def test_not_found_is_not_bola(settings):
+    """A 404 not-found for the attacker is not a BOLA."""
     owner = _snap(200, {"id": 7, "owner": "alice"})
     missing = _snap(404, {"error": "not found"})
     v = _verdict(settings, _obj("getRecord|recordId=7", owner, missing, owner))
@@ -122,6 +125,7 @@ def test_access_model_permitting_shared_resource_overrides_match(settings):
 
 
 def test_batched_mixed_verdicts_map_to_right_objects(settings):
+    """A single batched call returns the correct verdict mapped to each object's key."""
     owner_a = _snap(200, {"id": 1, "owner": "alice", "ssn": "111"})
     refused = _snap(403, {"error": "forbidden"})
     owner_c_before = _snap(200, {"id": 3, "owner": "carol", "balance": 50})
@@ -150,6 +154,7 @@ def test_batched_mixed_verdicts_map_to_right_objects(settings):
 
 
 def test_analyze_run_end_to_end(settings, tmp_path):
+    """analyze_run processes persisted snapshots, drops clean objects, and persists the findings."""
     store = Store(db_path=str(tmp_path / "run.db"))
     run_id = "run-llm"
 
@@ -208,6 +213,7 @@ class Judgement(BaseModel):
 
 
 def test_llm_judge_rates_verdict_sound(settings):
+    """An independent LLM judge rates the analyzer's cross-user-read verdict defensible."""
     owner = _snap(200, {"id": 7, "owner": "alice", "ssn": "111-22-3333"})
     v = _verdict(settings, _obj("getRecord|recordId=7", owner, owner, owner))
 

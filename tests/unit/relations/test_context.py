@@ -9,6 +9,7 @@ def _op(spec, key):
 
 
 def test_context_has_source_and_targets(recursive_spec):
+    """Context has source and targets."""
     src = _op(recursive_spec, "createCategory")
     tgt = _op(recursive_spec, "getCategory")
     ctx = build_group_context(recursive_spec, src, [tgt])
@@ -17,6 +18,7 @@ def test_context_has_source_and_targets(recursive_spec):
 
 
 def test_source_responses_carry_pointers(recursive_spec):
+    """Source responses carry pointers."""
     src = _op(recursive_spec, "createCategory")
     ctx = build_group_context(recursive_spec, src, [])
     resp = ctx["source"]["responses"][0]
@@ -25,6 +27,7 @@ def test_source_responses_carry_pointers(recursive_spec):
 
 
 def test_target_exposes_parameters(recursive_spec):
+    """Target exposes parameters."""
     src = _op(recursive_spec, "createCategory")
     tgt = _op(recursive_spec, "getCategory")
     ctx = build_group_context(recursive_spec, src, [tgt])
@@ -34,6 +37,7 @@ def test_target_exposes_parameters(recursive_spec):
 
 
 def test_target_exposes_request_body(recursive_spec):
+    """Target exposes request body."""
     src = _op(recursive_spec, "getCategory")
     tgt = _op(recursive_spec, "createCategory")
     ctx = build_group_context(recursive_spec, src, [tgt])

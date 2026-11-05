@@ -31,12 +31,14 @@ def _edge(
 
 
 def test_valid_id_to_path_param(recursive_spec):
+    """Valid id to path param."""
     src = _op(recursive_spec, "createCategory")
     tgt = _op(recursive_spec, "getCategory")
     assert validate_edge(recursive_spec, src, tgt, _edge()) == []
 
 
 def test_missing_source_pointer(recursive_spec):
+    """Missing source pointer."""
     src = _op(recursive_spec, "createCategory")
     tgt = _op(recursive_spec, "getCategory")
     errs = validate_edge(recursive_spec, src, tgt, _edge(pointer="/properties/ghost"))
@@ -44,6 +46,7 @@ def test_missing_source_pointer(recursive_spec):
 
 
 def test_missing_target_parameter(recursive_spec):
+    """Missing target parameter."""
     src = _op(recursive_spec, "createCategory")
     tgt = _op(recursive_spec, "getCategory")
     errs = validate_edge(recursive_spec, src, tgt, _edge(name="wrongId"))
@@ -52,6 +55,7 @@ def test_missing_target_parameter(recursive_spec):
 
 def test_type_mismatch_without_cast(petstore_spec):
     # source string `status` -> integer petId param, no cast
+    """Type mismatch without cast."""
     src = _op(petstore_spec, "addPet")
     tgt = _op(petstore_spec, "getPetById")
     edge = RelationEdge(
@@ -67,6 +71,7 @@ def test_type_mismatch_without_cast(petstore_spec):
 
 
 def test_type_mismatch_with_valid_cast(petstore_spec):
+    """Type mismatch with valid cast."""
     src = _op(petstore_spec, "addPet")
     tgt = _op(petstore_spec, "getPetById")
     edge = RelationEdge(
@@ -81,6 +86,7 @@ def test_type_mismatch_with_valid_cast(petstore_spec):
 
 
 def test_wrong_cast_rejected(petstore_spec):
+    """Wrong cast rejected."""
     src = _op(petstore_spec, "addPet")
     tgt = _op(petstore_spec, "getPetById")
     edge = RelationEdge(
@@ -97,6 +103,7 @@ def test_wrong_cast_rejected(petstore_spec):
 
 def test_request_body_target(petstore_spec):
     # updatePet body has /properties/id (int64); addPet returns /properties/id (int64)
+    """Request body target."""
     src = _op(petstore_spec, "addPet")
     tgt = _op(petstore_spec, "updatePet")
     edge = RelationEdge(

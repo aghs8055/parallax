@@ -49,6 +49,7 @@ def _seed(db_path: str) -> None:
 
 
 def test_report_list(tmp_path):
+    """Report list."""
     db = str(tmp_path / "t.db")
     _seed(db)
     res = runner.invoke(app, ["--db", db, "report", "list"])
@@ -57,6 +58,7 @@ def test_report_list(tmp_path):
 
 
 def test_report_list_empty(tmp_path):
+    """Report list empty."""
     db = str(tmp_path / "empty.db")
     res = runner.invoke(app, ["--db", db, "report", "list"])
     assert res.exit_code == 0
@@ -64,6 +66,7 @@ def test_report_list_empty(tmp_path):
 
 
 def test_report_show_renders_everything(tmp_path):
+    """Report show renders everything."""
     db = str(tmp_path / "t.db")
     _seed(db)
     res = runner.invoke(app, ["--db", db, "report", "show", "RID"], env=WIDE)
@@ -74,6 +77,7 @@ def test_report_show_renders_everything(tmp_path):
 
 
 def test_report_show_json(tmp_path):
+    """Report show json."""
     db = str(tmp_path / "t.db")
     _seed(db)
     res = runner.invoke(app, ["--db", db, "report", "show", "RID", "--json"])
@@ -84,6 +88,7 @@ def test_report_show_json(tmp_path):
 
 
 def test_report_show_unknown_run(tmp_path):
+    """Report show unknown run."""
     db = str(tmp_path / "t.db")
     _seed(db)
     res = runner.invoke(app, ["--db", db, "report", "show", "missing"])
@@ -118,6 +123,7 @@ def _write_report_json(path) -> None:
 
 
 def test_report_html_from_input(tmp_path):
+    """Report html from input."""
     src = tmp_path / "report.json"
     _write_report_json(src)
     out = tmp_path / "page.html"
@@ -130,6 +136,7 @@ def test_report_html_from_input(tmp_path):
 
 
 def test_report_html_resolves_run_id_default_output(tmp_path):
+    """Report html resolves run id default output."""
     runs = tmp_path / "runs"
     (runs / "RID").mkdir(parents=True)
     _write_report_json(runs / "RID" / "report.json")
@@ -139,12 +146,14 @@ def test_report_html_resolves_run_id_default_output(tmp_path):
 
 
 def test_report_html_missing_source(tmp_path):
+    """Report html missing source."""
     res = runner.invoke(app, ["report", "html", "--input", str(tmp_path / "nope.json")])
     assert res.exit_code == 1
     assert "no report json" in str(res.exception).lower()
 
 
 def test_report_html_requires_a_source():
+    """Report html requires a source."""
     res = runner.invoke(app, ["report", "html"])
     assert res.exit_code == 1
     assert "run id or --input" in str(res.exception).lower()

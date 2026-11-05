@@ -18,6 +18,7 @@ from parallax.spec.views import ParamRef
 
 
 def test_query_probe_picks_generic_values_for_optional_query_params():
+    """Query probe picks generic values for optional query params."""
     params = [
         ParamRef("id", "path", "string", None, True),  # path: ignored
         ParamRef("page", "query", "integer", None, True),  # required: ignored
@@ -29,6 +30,7 @@ def test_query_probe_picks_generic_values_for_optional_query_params():
 
 
 def test_object_key_distinguishes_probed_variant():
+    """Object key distinguishes probed variant."""
     plain = object_key("getX", {"id": 7})
     probed = object_key("getX", {"id": 7}, {"expand": "1"})
     assert plain != probed and "expand=1" in probed
@@ -87,6 +89,7 @@ def _executor(transport):
 
 
 def test_snapshot_targets_enumerates_objects_from_pool(recursive_spec):
+    """Snapshot targets enumerates objects from pool."""
     ops = views.operations(recursive_spec)
     targets = snapshot_targets(recursive_spec, ops, _relations(), _repo(7))
     assert len(targets) == 1
@@ -98,11 +101,13 @@ def test_snapshot_targets_enumerates_objects_from_pool(recursive_spec):
 
 
 def test_no_candidates_means_no_target(recursive_spec):
+    """No candidates means no target."""
     ops = views.operations(recursive_spec)
     assert snapshot_targets(recursive_spec, ops, _relations(), FieldRepo()) == []
 
 
 def test_multiple_ids_become_multiple_objects(recursive_spec):
+    """Multiple ids become multiple objects."""
     ops = views.operations(recursive_spec)
     targets = snapshot_targets(recursive_spec, ops, _relations(), _repo(7, 8))
     assert {t.object_key for t in targets} == {
@@ -124,6 +129,7 @@ def _nested_repo():
 
 
 def test_get_without_path_params_is_one_object(nested_spec, nested_relations):
+    """Get without path params is one object."""
     targets = snapshot_targets(
         nested_spec, views.operations(nested_spec), nested_relations, FieldRepo()
     )
@@ -132,6 +138,7 @@ def test_get_without_path_params_is_one_object(nested_spec, nested_relations):
 
 
 def test_get_with_required_query_param_is_skipped(nested_spec, nested_relations):
+    """Get with required query param is skipped."""
     targets = snapshot_targets(
         nested_spec, views.operations(nested_spec), nested_relations, _nested_repo()
     )
@@ -139,6 +146,7 @@ def test_get_with_required_query_param_is_skipped(nested_spec, nested_relations)
 
 
 def test_multi_id_get_binds_only_ids_seen_together(nested_spec, nested_relations):
+    """Multi id get binds only ids seen together."""
     targets = snapshot_targets(
         nested_spec, views.operations(nested_spec), nested_relations, _nested_repo()
     )
@@ -153,6 +161,7 @@ def test_multi_id_get_binds_only_ids_seen_together(nested_spec, nested_relations
 
 
 def test_capture_persists_snapshots(recursive_spec, store):
+    """Capture persists snapshots."""
     ops = views.operations(recursive_spec)
     transport = FakeTransport(HttpResponse(status_code=200, body={"id": 7, "owner": "alice"}))
     res = capture_snapshots(
@@ -193,6 +202,7 @@ class _InterruptingTransport:
 
 
 def test_capture_reraises_interrupt_by_default_after_checkpointing(recursive_spec, store):
+    """Capture reraises interrupt by default after checkpointing."""
     ops = views.operations(recursive_spec)
     transport = _InterruptingTransport(HttpResponse(status_code=200, body={"id": 1}), raise_at=2)
     with pytest.raises(KeyboardInterrupt):
@@ -213,6 +223,7 @@ def test_capture_reraises_interrupt_by_default_after_checkpointing(recursive_spe
 
 
 def test_capture_swallows_interrupt_when_reraise_disabled(recursive_spec, store):
+    """Capture swallows interrupt when reraise disabled."""
     ops = views.operations(recursive_spec)
     transport = _InterruptingTransport(HttpResponse(status_code=200, body={"id": 1}), raise_at=2)
     res = capture_snapshots(
@@ -232,6 +243,7 @@ def test_capture_swallows_interrupt_when_reraise_disabled(recursive_spec, store)
 
 
 def test_capture_resumes_skips_done(recursive_spec, store):
+    """Capture resumes skips done."""
     ops = views.operations(recursive_spec)
     t1 = FakeTransport(HttpResponse(status_code=200, body={"id": 7}))
     capture_snapshots(
@@ -264,6 +276,7 @@ def test_capture_resumes_skips_done(recursive_spec, store):
 
 
 def test_phases_are_independent(recursive_spec, store):
+    """Phases are independent."""
     ops = views.operations(recursive_spec)
     t = FakeTransport(HttpResponse(status_code=200, body={"id": 7}))
     capture_snapshots(
@@ -293,6 +306,7 @@ def test_phases_are_independent(recursive_spec, store):
 
 
 def test_capture_records_failure_and_stops(recursive_spec, store):
+    """Capture records failure and stops."""
     ops = views.operations(recursive_spec)
     transport = FakeTransport(raise_exc=ConnectionError("down"))
     res = capture_snapshots(
@@ -315,6 +329,7 @@ def test_capture_records_failure_and_stops(recursive_spec, store):
 
 
 def test_capture_continue_processes_rest_after_failure(recursive_spec, store):
+    """Capture continue processes rest after failure."""
     ops = views.operations(recursive_spec)
     transport = FakeTransport(raise_exc=ConnectionError("down"))
     res = capture_snapshots(

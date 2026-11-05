@@ -13,6 +13,7 @@ def _state(**kw):
 
 
 def test_set_overrides_coerce_to_field_type():
+    """Set overrides coerce to field type."""
     s = _state(
         overrides=[
             "test.strategy=ai",
@@ -28,6 +29,7 @@ def test_set_overrides_coerce_to_field_type():
 
 
 def test_named_flags_layer_over_set():
+    """Named flags layer over set."""
     s = _state(model="m1", db_path="x.db", runs_dir="r", log_level="DEBUG").load_settings()
     assert s.llm.model == "m1"
     assert s.storage.db_path == "x.db"
@@ -37,21 +39,25 @@ def test_named_flags_layer_over_set():
 
 @pytest.mark.parametrize("bad", ["nosep", "nope.x=1", "relations.unknown=1"])
 def test_bad_overrides_raise_clierror(bad):
+    """Bad overrides raise clierror."""
     with pytest.raises(CliError):
         _state(overrides=[bad]).load_settings()
 
 
 @pytest.mark.parametrize("bad", ["relations.batch_size=notint", "llm.temperature=NaNish"])
 def test_bad_value_type_raises_clierror(bad):
+    """Bad value type raises clierror."""
     with pytest.raises(CliError):
         _state(overrides=[bad]).load_settings()
 
 
 def test_bool_coercion_rejects_garbage():
+    """Bool coercion rejects garbage."""
     with pytest.raises(CliError):
         _state(overrides=["observability.langfuse_enabled=maybe"]).load_settings()
 
 
 def test_show_progress_inverts_no_progress():
+    """Show progress inverts no progress."""
     assert _state(no_progress=True).show_progress is False
     assert _state(no_progress=False).show_progress is True

@@ -90,6 +90,7 @@ def seeded_store(tmp_path):
 
 
 def test_aggregate_run_persists_report_and_payload(settings, seeded_store):
+    """Aggregate run persists report and payload."""
     agg = FakeAggregator()
     result = aggregate_run(
         "r1", settings, seeded_store, access_description="owner only", aggregator=agg
@@ -188,23 +189,27 @@ def test_aggregate_run_embeds_full_self_contained_evidence(settings, seeded_stor
 
 
 def test_aggregate_run_summary_spec_is_none_without_spec(settings, seeded_store):
+    """Aggregate run summary spec is none without spec."""
     p = aggregate_run("r1", settings, seeded_store, aggregator=FakeAggregator()).payload
     assert p["summary"]["spec"] is None
     assert p["summary"]["api_calls"]["by_identity"] == {"regular": 0, "attacker": 1}
 
 
 def test_aggregate_run_embeds_none_without_manifest_or_spec(settings, seeded_store):
+    """Aggregate run embeds none without manifest or spec."""
     p = aggregate_run("r1", settings, seeded_store, aggregator=FakeAggregator()).payload
     assert p["manifest"] is None
     assert p["spec"] is None
 
 
 def test_aggregate_run_defaults_to_newest_analysis(settings, seeded_store):
+    """Aggregate run defaults to newest analysis."""
     result = aggregate_run("r1", settings, seeded_store, aggregator=FakeAggregator())
     assert result.payload["analysis_id"] == "r1-auto"  # found without passing analysis_id
 
 
 def test_write_report_json_writes_file(settings, seeded_store, tmp_path):
+    """Write report json writes file."""
     settings.storage.runs_dir = str(tmp_path / "runs")
     result = aggregate_run("r1", settings, seeded_store, aggregator=FakeAggregator())
     path = write_report_json(settings, "r1", result.payload)
@@ -214,6 +219,7 @@ def test_write_report_json_writes_file(settings, seeded_store, tmp_path):
 
 
 def test_save_aggregated_report_overwrites(settings, seeded_store):
+    """Save aggregated report overwrites."""
     aggregate_run("r1", settings, seeded_store, aggregator=FakeAggregator())
     seeded_store.save_aggregated_report("r1", "r1-auto", "m", {"report": {"target_summary": "v2"}})
     assert seeded_store.get_aggregated_report("r1")["report"]["target_summary"] == "v2"

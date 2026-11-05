@@ -75,6 +75,7 @@ def _run(spec, settings, store, detector):
 
 
 def test_detect_reraises_interrupt_by_default_after_checkpointing(recursive_spec, settings, store):
+    """Detect reraises interrupt by default after checkpointing."""
     from parallax.spec.views import spec_hash
 
     with pytest.raises(KeyboardInterrupt):
@@ -87,6 +88,7 @@ def test_detect_reraises_interrupt_by_default_after_checkpointing(recursive_spec
 
 
 def test_detect_swallows_interrupt_when_reraise_disabled(recursive_spec, settings, store):
+    """Detect swallows interrupt when reraise disabled."""
     res = detect_relations(
         recursive_spec,
         settings,
@@ -99,6 +101,7 @@ def test_detect_swallows_interrupt_when_reraise_disabled(recursive_spec, setting
 
 
 def test_unit_count_follows_group_size(petstore_spec, settings, store):
+    """Unit count follows group size."""
     n = len(views.operations(petstore_spec))  # 19
     settings.relations.group_size = 10  # ceil(18/10) = 2 groups per source
     res = _run(petstore_spec, settings, store, FakeDetector())
@@ -106,6 +109,7 @@ def test_unit_count_follows_group_size(petstore_spec, settings, store):
 
 
 def test_smaller_group_size_makes_more_units(petstore_spec, settings, store):
+    """Smaller group size makes more units."""
     n = len(views.operations(petstore_spec))
     settings.relations.group_size = 5  # ceil(18/5) = 4 groups per source
     res = _run(petstore_spec, settings, store, FakeDetector())
@@ -113,6 +117,7 @@ def test_smaller_group_size_makes_more_units(petstore_spec, settings, store):
 
 
 def test_completed_run_assembles_cache(recursive_spec, settings, store):
+    """Completed run assembles cache."""
     res = _run(recursive_spec, settings, store, FakeDetector())
     assert res.completed
     assert res.units_done == res.units_total
@@ -124,6 +129,7 @@ def test_completed_run_assembles_cache(recursive_spec, settings, store):
 
 
 def test_resume_skips_completed_units(recursive_spec, settings, store):
+    """Resume skips completed units."""
     _run(recursive_spec, settings, store, FakeDetector())
     second = FakeDetector()
     res = _run(recursive_spec, settings, store, second)
@@ -134,12 +140,14 @@ def test_resume_skips_completed_units(recursive_spec, settings, store):
 
 
 def test_result_records_elapsed_time(recursive_spec, settings, store):
+    """Result records elapsed time."""
     res = _run(recursive_spec, settings, store, FakeDetector())
     assert res.completed
     assert res.elapsed_s >= 0.0
 
 
 def test_on_error_stop_halts(petstore_spec, settings, store):
+    """On error stop halts."""
     settings.relations.on_error = "stop"
     res = _run(petstore_spec, settings, store, FakeDetector(fail_sources={"addPet"}))
     assert not res.completed
@@ -148,6 +156,7 @@ def test_on_error_stop_halts(petstore_spec, settings, store):
 
 
 def test_on_error_continue_processes_rest(petstore_spec, settings, store):
+    """On error continue processes rest."""
     settings.relations.on_error = "continue"
     res = _run(petstore_spec, settings, store, FakeDetector(fail_sources={"addPet"}))
     assert not res.completed  # a failed unit means not fully done
@@ -156,6 +165,7 @@ def test_on_error_continue_processes_rest(petstore_spec, settings, store):
 
 
 def test_batch_size_groups_units_into_batches(petstore_spec, settings, store):
+    """Batch size groups units into batches."""
     settings.relations.group_size = 10  # 19 ops × 2 groups = 38 units
     settings.relations.batch_size = 8
     det = FakeDetector()
@@ -166,6 +176,7 @@ def test_batch_size_groups_units_into_batches(petstore_spec, settings, store):
 
 
 def test_batch_size_one_is_sequential(recursive_spec, settings, store):
+    """Batch size one is sequential."""
     settings.relations.batch_size = 1
     det = FakeDetector()
     res = detect_relations(recursive_spec, settings, store, detector=det, show_progress=False)
@@ -175,6 +186,7 @@ def test_batch_size_one_is_sequential(recursive_spec, settings, store):
 
 def test_failure_inside_batch_still_checkpoints_survivors_continue(petstore_spec, settings, store):
     # One whole batch covers every unit; a failing source must not lose its batch-mates.
+    """Failure inside batch still checkpoints survivors continue."""
     settings.relations.group_size = 10
     settings.relations.batch_size = 100  # all 38 units in a single batch
     settings.relations.on_error = "continue"
@@ -194,6 +206,7 @@ def test_failure_inside_batch_still_checkpoints_survivors_continue(petstore_spec
 
 
 def test_failure_inside_batch_then_stop(petstore_spec, settings, store):
+    """Failure inside batch then stop."""
     settings.relations.group_size = 10
     settings.relations.batch_size = 100
     settings.relations.on_error = "stop"
@@ -205,6 +218,7 @@ def test_failure_inside_batch_then_stop(petstore_spec, settings, store):
 
 
 def test_failed_unit_is_retried_on_resume(recursive_spec, settings, store):
+    """Failed unit is retried on resume."""
     settings.relations.on_error = "continue"
     first = _run(recursive_spec, settings, store, FakeDetector(fail_sources={"createCategory"}))
     assert first.units_failed >= 1

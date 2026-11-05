@@ -11,6 +11,7 @@ def _console():
 
 
 def test_render_relations_and_empty():
+    """Render relations and empty."""
     c = _console()
     render.render_relations(
         [
@@ -36,6 +37,7 @@ def test_render_relations_and_empty():
 
 
 def test_render_metrics_with_quality():
+    """Render metrics with quality."""
     c = _console()
     render.render_metrics(
         {
@@ -71,6 +73,7 @@ def test_render_metrics_with_quality():
 
 
 def test_render_findings_sorts_bola_first():
+    """Render findings sorts bola first."""
     c = _console()
     render.render_findings(
         [
@@ -85,6 +88,7 @@ def test_render_findings_sorts_bola_first():
 
 
 def test_render_memory_trail():
+    """Render memory trail."""
     c = _console()
     render.render_memory_trail(
         [
@@ -106,6 +110,7 @@ def test_render_memory_trail():
 
 
 def test_render_empties_dont_crash():
+    """Render empties dont crash."""
     render.render_metrics({}, console=_console())
     render.render_findings([], console=_console())
     render.render_memory_trail([], console=_console())

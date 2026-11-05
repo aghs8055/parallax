@@ -4,6 +4,7 @@ from parallax.aggregate.context import build_report_context, spec_overview, summ
 
 
 def test_spec_overview_counts_operations_total_and_per_method(petstore_spec):
+    """Spec overview counts operations total and per method."""
     overview = spec_overview(petstore_spec)
     by_method = overview["operations_by_method"]
     assert overview["total_operations"] == sum(by_method.values())
@@ -13,6 +14,7 @@ def test_spec_overview_counts_operations_total_and_per_method(petstore_spec):
 
 
 def test_summarize_spec_lists_operations_with_params(petstore_spec):
+    """Summarize spec lists operations with params."""
     summary = summarize_spec(petstore_spec)
     by_key = {o["key"]: o for o in summary}
     assert "getPetById" in by_key
@@ -22,6 +24,7 @@ def test_summarize_spec_lists_operations_with_params(petstore_spec):
 
 
 def test_build_report_context_flattens_memory_and_drops_tokens():
+    """Build report context flattens memory and drops tokens."""
     memory = [
         {
             "phase": "run",
@@ -49,6 +52,7 @@ def test_build_report_context_flattens_memory_and_drops_tokens():
 
 
 def test_build_report_context_handles_missing_access():
+    """Build report context handles missing access."""
     ctx = build_report_context(
         target="t",
         access_description="",

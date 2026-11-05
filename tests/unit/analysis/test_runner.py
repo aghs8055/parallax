@@ -67,6 +67,7 @@ class InterruptingAnalyzer(FakeAnalyzer):
 
 
 def test_analyze_reraises_interrupt_by_default(store, settings):
+    """analyze_run re-raises a mid-analysis KeyboardInterrupt and leaves the pass incomplete."""
     _seed(store, "run1", "getPet|petId=7")
     with pytest.raises(KeyboardInterrupt):
         analyze_run(
@@ -82,6 +83,7 @@ def test_analyze_reraises_interrupt_by_default(store, settings):
 
 
 def test_analyze_swallows_interrupt_when_reraise_disabled(store, settings):
+    """analyze_run swallows the interrupt and returns incomplete when reraise is disabled."""
     _seed(store, "run1", "getPet|petId=7")
     res = analyze_run(
         "run1",
@@ -96,6 +98,7 @@ def test_analyze_swallows_interrupt_when_reraise_disabled(store, settings):
 
 
 def test_consolidates_findings(store, settings):
+    """analyze_run consolidates per-object verdicts into findings and marks the pass complete."""
     _seed(store, "run1", "getPet|petId=7", "getPet|petId=8")
     az = FakeAnalyzer(bola_keys={"getPet|petId=7"})
     res = analyze_run("run1", settings, store, analyzer=az, show_progress=False)
@@ -109,12 +112,14 @@ def test_consolidates_findings(store, settings):
 
 
 def test_result_records_elapsed_time(store, settings):
+    """The result records a non-negative elapsed time."""
     _seed(store, "run1", "getPet|petId=7")
     res = analyze_run("run1", settings, store, analyzer=FakeAnalyzer(), show_progress=False)
     assert res.elapsed_s >= 0.0
 
 
 def test_objects_without_hacker_snapshot_are_ignored(store, settings):
+    """Objects without an attacker (hacker) snapshot are ignored by the run."""
     _seed(store, "run1", "getPet|petId=7")  # full trio
     _seed(store, "run1", "getPet|petId=9", phases=("snap_before",))  # owner-only, no attacker view
     az = FakeAnalyzer()
@@ -123,6 +128,7 @@ def test_objects_without_hacker_snapshot_are_ignored(store, settings):
 
 
 def test_resume_skips_done_objects(store, settings):
+    """Resuming a pass skips already-judged objects and re-judges nothing."""
     _seed(store, "run1", "getPet|petId=7", "getPet|petId=8")
     first = FakeAnalyzer()
     res1 = analyze_run(
@@ -140,6 +146,7 @@ def test_resume_skips_done_objects(store, settings):
 
 
 def test_new_analysis_id_is_a_fresh_pass(store, settings):
+    """A new analysis id judges the same snapshots again as an independent pass."""
     _seed(store, "run1", "getPet|petId=7")
     analyze_run(
         "run1", settings, store, analyzer=FakeAnalyzer(), analysis_id="a1", show_progress=False
@@ -155,6 +162,7 @@ def test_new_analysis_id_is_a_fresh_pass(store, settings):
 
 
 def test_batch_failure_marks_objects_failed_continue(store, settings):
+    """On a batch failure with on_error=continue, objects are marked failed and the pass completes."""
     _seed(store, "run1", "getPet|petId=7", "getPet|petId=8")
     settings.analysis.on_error = "continue"
     res = analyze_run(
@@ -167,6 +175,7 @@ def test_batch_failure_marks_objects_failed_continue(store, settings):
 
 
 def test_missing_verdict_marks_object_failed(store, settings):
+    """An object with no returned verdict is marked failed while others still consolidate."""
     _seed(store, "run1", "getPet|petId=7", "getPet|petId=8")
     settings.analysis.on_error = "continue"
     az = FakeAnalyzer(omit={"getPet|petId=8"})
@@ -179,6 +188,7 @@ def test_missing_verdict_marks_object_failed(store, settings):
 
 
 def test_failed_object_retried_on_resume(store, settings):
+    """A failed object is retried and completed on resume."""
     _seed(store, "run1", "getPet|petId=7")
     settings.analysis.on_error = "continue"
     analyze_run(
@@ -197,6 +207,7 @@ def test_failed_object_retried_on_resume(store, settings):
 
 
 def test_objects_per_call_packs_prompts(store, settings):
+    """objects_per_call packs objects into prompts of the configured size."""
     _seed(store, "run1", *[f"getPet|petId={i}" for i in range(5)])
     settings.analysis.objects_per_call = 2
     settings.analysis.batch_size = 10
@@ -207,6 +218,7 @@ def test_objects_per_call_packs_prompts(store, settings):
 
 
 def test_reply_only_crossing_from_execution_log_becomes_a_finding(store, settings):
+    """A reply-only crossing from the execution log is judged and surfaces as a finding."""
     # no snapshots; an attacker call that used an owner id (seen in a regular response) and got data
     # back must be judged via the response pass and surface as a finding.
     store.append_execution(
@@ -237,6 +249,7 @@ def test_reply_only_crossing_from_execution_log_becomes_a_finding(store, setting
 
 
 def test_access_description_builds_analyzer_when_none_given(store, settings):
+    """The analyzer's access description hash is recorded on the analysis pass."""
     _seed(store, "run1", "getPet|petId=7")
     # no analyzer passed: analyze_run constructs a real Analyzer; give it a canned chain via monkey?
     # Instead verify the hash is recorded from the access description on a provided analyzer.

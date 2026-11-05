@@ -1,6 +1,5 @@
 """Unit tests for `parallax.execution.api_executor`."""
 
-
 from parallax.execution.api_executor import (
     ApiExecutor,
     ApiRequest,
@@ -33,6 +32,7 @@ def _ok(body=None):
 
 
 def test_execute_substitutes_path_params_and_builds_url():
+    """Execute substitutes path params and builds url."""
     t = FakeTransport([_ok()])
     ex = ApiExecutor("http://api.test/", transport=t)
     res = ex.execute(ApiRequest(method="get", path="/pets/{petId}", path_params={"petId": 42}))
@@ -42,6 +42,7 @@ def test_execute_substitutes_path_params_and_builds_url():
 
 
 def test_execute_json_vs_form_body():
+    """Execute json vs form body."""
     t = FakeTransport([_ok(), _ok()])
     ex = ApiExecutor("http://api.test", transport=t)
     ex.execute(ApiRequest(method="post", path="/p", body={"a": 1}, media_type="application/json"))
@@ -55,6 +56,7 @@ def test_execute_json_vs_form_body():
 
 
 def test_execute_sends_file_part_as_multipart():
+    """Execute sends file part as multipart."""
     t = FakeTransport([_ok()])
     ex = ApiExecutor("http://api.test", transport=t)
     ex.execute(
@@ -77,6 +79,7 @@ def test_execute_sends_file_part_as_multipart():
 
 
 def test_file_part_without_content_type_is_a_two_tuple():
+    """File part without content type is a two tuple."""
     t = FakeTransport([_ok()])
     ApiExecutor("http://api.test", transport=t).execute(
         ApiRequest(
@@ -89,6 +92,7 @@ def test_file_part_without_content_type_is_a_two_tuple():
 
 
 def test_files_and_form_fields_coexist_body_becomes_data_not_json():
+    """Files and form fields coexist body becomes data not json."""
     t = FakeTransport([_ok()])
     ApiExecutor("http://api.test", transport=t).execute(
         ApiRequest(
@@ -105,6 +109,7 @@ def test_files_and_form_fields_coexist_body_becomes_data_not_json():
 
 
 def test_execute_passes_query_and_headers():
+    """Execute passes query and headers."""
     t = FakeTransport([_ok()])
     ex = ApiExecutor("http://api.test", transport=t)
     ex.execute(ApiRequest(method="get", path="/p", query={"q": "x"}, headers={"X-Trace": "1"}))
@@ -113,6 +118,8 @@ def test_execute_passes_query_and_headers():
 
 
 def test_transport_exception_becomes_failed_result():
+    """Transport exception becomes failed result."""
+
     def boom(req, timeout):
         raise ConnectionError("down")
 
@@ -123,6 +130,7 @@ def test_transport_exception_becomes_failed_result():
 
 
 def test_non_2xx_is_not_ok():
+    """Non 2xx is not ok."""
     t = FakeTransport([HttpResponse(status_code=404, body={"e": "nope"})])
     res = ApiExecutor("http://api.test", transport=t).execute(ApiRequest(method="get", path="/p"))
     assert not res.ok and res.status_code == 404
@@ -132,6 +140,7 @@ def test_non_2xx_is_not_ok():
 
 
 def test_basic_auth_injects_header_without_login():
+    """Basic auth injects header without login."""
     auth_cfg = AuthConfig(
         inject=Inject(into="header", name="Authorization", value="Basic {{basic(email, password)}}")
     )
@@ -157,6 +166,7 @@ def _bearer_cfg():
 
 
 def test_bearer_auth_logs_in_extracts_and_injects():
+    """Bearer auth logs in extracts and injects."""
     login_resp = HttpResponse(status_code=200, body={"auth": {"token": "T0KEN"}})
     t = FakeTransport([login_resp, _ok()])
     auth = build_auth_session(_bearer_cfg(), {"email": "u@test"}, "http://api.test", transport=t)
@@ -169,6 +179,7 @@ def test_bearer_auth_logs_in_extracts_and_injects():
 
 
 def test_401_triggers_one_refresh_and_retry():
+    """401 triggers one refresh and retry."""
     login1 = HttpResponse(status_code=200, body={"auth": {"token": "OLD"}})
     unauthorized = HttpResponse(status_code=401, body=None)
     login2 = HttpResponse(status_code=200, body={"auth": {"token": "NEW"}})
@@ -185,6 +196,7 @@ def test_401_triggers_one_refresh_and_retry():
 
 
 def test_extract_from_cookie():
+    """Extract from cookie."""
     cfg = AuthConfig(
         login=Login(method=HttpMethod.POST, path="/login"),
         extract=Extract.model_validate({"from": "cookie", "path": "session"}),
@@ -199,6 +211,7 @@ def test_extract_from_cookie():
 
 def test_401_retry_resends_the_file_part():
     # the clone made for each attempt must carry the multipart files, or a refreshed retry uploads nothing
+    """401 retry resends the file part."""
     login = HttpResponse(status_code=200, body={"auth": {"token": "T"}})
     t = FakeTransport([login, HttpResponse(status_code=401), login, _ok()])
     auth = build_auth_session(_bearer_cfg(), {"email": "u@test"}, "http://api.test", transport=t)
@@ -210,6 +223,7 @@ def test_401_retry_resends_the_file_part():
 
 
 def test_requests_transport_forwards_files_kwarg(monkeypatch):
+    """Requests transport forwards files kwarg."""
     captured = {}
 
     class _Resp:
@@ -248,6 +262,7 @@ def test_requests_transport_forwards_files_kwarg(monkeypatch):
 
 
 def test_no_auth_session_sends_plain_request():
+    """No auth session sends plain request."""
     t = FakeTransport([_ok()])
     ApiExecutor("http://api.test", transport=t).execute(ApiRequest(method="get", path="/p"), None)
     assert "Authorization" not in t.sent[0].headers

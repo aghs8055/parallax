@@ -12,6 +12,7 @@ from parallax.settings import Settings
 
 
 def test_usage_totals_zero_for_unused_handler():
+    """usage_totals returns all zeros for an unused handler."""
     assert usage_totals(UsageMetadataCallbackHandler()) == {
         "input_tokens": 0,
         "output_tokens": 0,
@@ -20,6 +21,7 @@ def test_usage_totals_zero_for_unused_handler():
 
 
 def test_usage_totals_sums_across_models():
+    """usage_totals sums token counts across all models."""
     handler = UsageMetadataCallbackHandler()
     handler.usage_metadata = {
         "model-a": {"input_tokens": 10, "output_tokens": 4, "total_tokens": 14},
@@ -70,18 +72,21 @@ def fake_langfuse(monkeypatch):
 
 
 def test_langfuse_handler_none_when_disabled():
+    """Returns no handler when Langfuse is disabled."""
     s = _configured_settings()
     s.observability.langfuse_enabled = False
     assert llm.langfuse_handler(s) is None
 
 
 def test_langfuse_handler_none_without_credentials():
+    """Returns no handler when Langfuse credentials are missing."""
     s = _configured_settings()
     s.langfuse_public_key = ""
     assert llm.langfuse_handler(s) is None
 
 
 def test_langfuse_handler_wires_timeout_and_caches_client(fake_langfuse, monkeypatch):
+    """Wires the configured timeout and host through and builds the client only once."""
     registered = []
     monkeypatch.setattr(llm.atexit, "register", lambda fn, *a: registered.append((fn, a)))
 
@@ -98,6 +103,8 @@ def test_langfuse_handler_wires_timeout_and_caches_client(fake_langfuse, monkeyp
 
 
 def test_flush_langfuse_swallows_errors():
+    """_flush_langfuse swallows errors raised by the client's flush."""
+
     class Boom:
         def flush(self):
             raise RuntimeError("network down")

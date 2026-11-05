@@ -57,6 +57,7 @@ def _seed_run(store, run_id="run1"):
 
 
 def test_run_metrics_counts(store):
+    """Run-only metrics tally coverage, per-identity calls, status codes, and strategy tokens."""
     _seed_run(store)
     m = metrics.compute_run_metrics("run1", store, total_operations=4)
     assert m["coverage"] == {
@@ -79,6 +80,7 @@ def test_run_metrics_counts(store):
 
 
 def test_strategy_tokens_sum_across_turns_and_treat_missing_as_zero(store):
+    """Strategy token usage sums across turns, counting a turn with no captured cost as zero."""
     store.save_strategy_memory(
         "r", "run", 0, {}, tokens={"input_tokens": 5, "output_tokens": 3, "total_tokens": 8}
     )
@@ -95,6 +97,7 @@ def test_strategy_tokens_sum_across_turns_and_treat_missing_as_zero(store):
 
 
 def test_analysis_time_and_tokens_added_only_when_supplied(store):
+    """Analysis elapsed time and tokens appear only when passed, absent from run-only metrics."""
     _seed_run(store)
     findings = [{"object_key": "getPet|petId=7", "is_bola": True}]
     analysis_tokens = {"input_tokens": 40, "output_tokens": 9, "total_tokens": 49}
@@ -114,6 +117,7 @@ def test_analysis_time_and_tokens_added_only_when_supplied(store):
 
 
 def test_status_codes_tally_each_code_and_skip_missing(store):
+    """Status-code tally counts each code and skips executions with no status code."""
     store.append_execution("r", 0, "run", "getPet", identity="regular", status_code=200, ok=True)
     store.append_execution("r", 1, "run", "getPet", identity="attacker", status_code=403, ok=False)
     store.append_execution("r", 2, "run", "getPet", identity="attacker", status_code=403, ok=False)
@@ -123,16 +127,19 @@ def test_status_codes_tally_each_code_and_skip_missing(store):
 
 
 def test_coverage_pct_zero_when_no_operations(store):
+    """Endpoint coverage percentage is zero when the target has no operations."""
     m = metrics.compute_run_metrics("empty", store, total_operations=0)
     assert m["coverage"]["endpoint_coverage_pct"] == 0.0
 
 
 def test_quality_omitted_without_ground_truth():
+    """Quality metrics are None when no ground truth is supplied."""
     findings = [{"object_key": "getPet|petId=7", "is_bola": True}]
     assert metrics.compute_quality(findings, None) is None
 
 
 def test_quality_scored_at_operation_granularity():
+    """Quality scoring computes tp/fp/fn/tn and precision/recall/f1/accuracy per operation."""
     findings = [
         {"object_key": "getPet|petId=7", "is_bola": True},  # TP (getPet vulnerable)
         {"object_key": "getUser|id=1", "is_bola": True},  # FP (getUser not vulnerable)
@@ -148,6 +155,7 @@ def test_quality_scored_at_operation_granularity():
 
 
 def test_compute_metrics_includes_quality_when_ground_truth(store):
+    """compute_metrics adds quality alongside coverage and execution when ground truth is given."""
     _seed_run(store)
     findings = [{"object_key": "getPet|petId=7", "is_bola": True}]
     m = metrics.compute_metrics(

@@ -51,6 +51,7 @@ def _override(tmp_path: Path, **leaves: str) -> Path:
 
 
 def test_shipped_template_describes_a_valid_bearer_manifest(tmp_path):
+    """The shipped Makefile template's `describe` emits a valid bearer-auth manifest."""
     manifest = load_manifest_from_json(_describe(_write_template(tmp_path)))
 
     assert manifest.base_url == "http://localhost:3000"

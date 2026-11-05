@@ -22,22 +22,26 @@ runner = CliRunner()
 
 
 def test_load_ground_truth_list(tmp_path):
+    """Load ground truth list."""
     p = tmp_path / "gt.yaml"
     p.write_text("- getThing\n- getOther\n")
     assert run_mod._load_ground_truth(str(p)) == ["getThing", "getOther"]
 
 
 def test_load_ground_truth_dict_key(tmp_path):
+    """Load ground truth dict key."""
     p = tmp_path / "gt.yaml"
     p.write_text("vulnerable:\n  - opA\n  - opB\n")
     assert run_mod._load_ground_truth(str(p)) == ["opA", "opB"]
 
 
 def test_load_ground_truth_none():
+    """Load ground truth none."""
     assert run_mod._load_ground_truth(None) is None
 
 
 def test_load_ground_truth_bad_shape(tmp_path):
+    """Load ground truth bad shape."""
     p = tmp_path / "gt.yaml"
     p.write_text("just: a mapping\n")
     with pytest.raises(CliError):
@@ -45,6 +49,7 @@ def test_load_ground_truth_bad_shape(tmp_path):
 
 
 def test_ensure_relations_uses_cache(monkeypatch):
+    """Ensure relations uses cache."""
     monkeypatch.setattr(run_mod, "spec_hash", lambda s: "h")
     store = SimpleNamespace(get_relations=lambda h, m: [{"edge": 1}])
     settings = SimpleNamespace(llm=SimpleNamespace(model="m"))
@@ -53,6 +58,7 @@ def test_ensure_relations_uses_cache(monkeypatch):
 
 
 def test_ensure_relations_no_detect_errors(monkeypatch):
+    """Ensure relations no detect errors."""
     monkeypatch.setattr(run_mod, "spec_hash", lambda s: "h")
     store = SimpleNamespace(get_relations=lambda h, m: None)
     settings = SimpleNamespace(llm=SimpleNamespace(model="m"))
@@ -61,6 +67,7 @@ def test_ensure_relations_no_detect_errors(monkeypatch):
 
 
 def test_ensure_relations_detects_when_missing(monkeypatch):
+    """Ensure relations detects when missing."""
     monkeypatch.setattr(run_mod, "spec_hash", lambda s: "h")
     monkeypatch.setattr(run_mod, "make_callbacks", lambda s: None)
     monkeypatch.setattr(
@@ -75,6 +82,7 @@ def test_ensure_relations_detects_when_missing(monkeypatch):
 
 
 def test_clear_run_deletes_records(tmp_path):
+    """Clear run deletes records."""
     db = str(tmp_path / "t.db")
     store = Store(db_path=db)
     from parallax.db.models import RunRecord
@@ -103,6 +111,7 @@ def _patch_happy_path(monkeypatch, store):
 
 
 def test_run_start_happy_path(monkeypatch):
+    """Run start happy path."""
     store = SimpleNamespace(
         get_relations=lambda h, m: [{"edge": 1}],
         get_strategy_memories=lambda rid: [],
@@ -130,12 +139,14 @@ def test_run_start_happy_path(monkeypatch):
 
 
 def test_run_start_rejects_bad_strategy(monkeypatch):
+    """Run start rejects bad strategy."""
     res = runner.invoke(app, ["run", "start", "m.json", "--strategy", "bogus"])
     assert res.exit_code == 1
     assert "strategy" in str(res.exception).lower()
 
 
 def test_run_start_bad_manifest_is_clean_error(monkeypatch):
+    """Run start bad manifest is clean error."""
     from parallax.target.manifest import ManifestReadError
 
     def _raise(*a, **k):
@@ -150,6 +161,7 @@ def test_run_start_bad_manifest_is_clean_error(monkeypatch):
 
 
 def test_run_start_no_analyze_flag(monkeypatch):
+    """Run start no analyze flag."""
     store = SimpleNamespace(
         get_relations=lambda h, m: [{"edge": 1}],
         get_strategy_memories=lambda rid: [],

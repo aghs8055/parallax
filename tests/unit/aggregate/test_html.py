@@ -163,6 +163,7 @@ def payload():
 
 
 def test_renders_a_self_contained_document(payload):
+    """Renders a self contained document."""
     html = render_report_html(payload)
     assert html.startswith("<!doctype html>")
     assert html.rstrip().endswith("</html>")
@@ -172,6 +173,7 @@ def test_renders_a_self_contained_document(payload):
 
 
 def test_shows_headline_counts_and_summary(payload):
+    """Shows headline counts and summary."""
     html = render_report_html(payload)
     assert "BOLA report — http://target.test" in html
     assert "scholarship API" in html
@@ -179,6 +181,7 @@ def test_shows_headline_counts_and_summary(payload):
 
 
 def test_shows_findings_with_fields(payload):
+    """Shows findings with fields."""
     html = render_report_html(payload)
     assert "Cross-user read on /users/{id}" in html
     assert "GET /users/{id}" in html
@@ -189,11 +192,13 @@ def test_shows_findings_with_fields(payload):
 
 
 def test_findings_sorted_by_severity(payload):
+    """Findings sorted by severity."""
     html = render_report_html(payload)
     assert html.index("Cross-user read") < html.index("Low sev one")
 
 
 def test_shows_metrics_steps_and_digest(payload):
+    """Shows metrics steps and digest."""
     html = render_report_html(payload)
     assert "Coverage" in html and "50.0%" in html
     assert "Step costs" in html
@@ -201,6 +206,7 @@ def test_shows_metrics_steps_and_digest(payload):
 
 
 def test_embeds_full_evidence(payload):
+    """Embeds full evidence."""
     html = render_report_html(payload)
     assert "API calls (2)" in html
     assert "Snapshots (1)" in html
@@ -211,6 +217,7 @@ def test_embeds_full_evidence(payload):
 
 
 def test_manifest_marked_sensitive(payload):
+    """Manifest marked sensitive."""
     html = render_report_html(payload)
     assert "Target manifest (sensitive)" in html
     assert "live credentials" in html
@@ -218,12 +225,14 @@ def test_manifest_marked_sensitive(payload):
 
 
 def test_open_questions_rendered(payload):
+    """Open questions rendered."""
     html = render_report_html(payload)
     assert "Are writes auth-checked?" in html
     assert "replay with valid body" in html
 
 
 def test_escapes_html_in_payload():
+    """Escapes html in payload."""
     html = render_report_html(
         {
             "run_id": "x",
@@ -237,6 +246,7 @@ def test_escapes_html_in_payload():
 
 
 def test_tolerates_minimal_payload():
+    """Tolerates minimal payload."""
     html = render_report_html({})
     assert html.startswith("<!doctype html>")
     assert "BOLA report" in html
