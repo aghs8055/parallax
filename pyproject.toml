@@ -20,3 +20,7 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
 ignore = ["E501", "B008", "UP042"]  # E501: black; B008: Typer Option idiom; UP042: intentional (str, Enum) for JSON
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
