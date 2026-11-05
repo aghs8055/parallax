@@ -26,7 +26,7 @@ pytestmark = pytest.mark.llm
 @pytest.fixture(scope="module")
 def settings():
     s = load_settings()
-    s.llm.model = "anthropic/claude-haiku-4.5"  # integration tests run on the cheap model
+    s.llm.model = "anthropic/claude-haiku-5.5"  # integration tests run on the cheap model
     s.llm.analysis_model = ""
     return s
 

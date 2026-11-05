@@ -122,7 +122,7 @@ def _assert_positive_tokens(stage: str, tokens: dict) -> None:
 @pytest.fixture
 def settings(tmp_path):
     s = load_settings()
-    s.llm.model = "anthropic/claude-haiku-4.5"  # integration tests run on the cheap model
+    s.llm.model = "anthropic/claude-haiku-5.5"  # integration tests run on the cheap model
     s.llm.analysis_model = ""
     s.test.strategy = "ai"
     # Budgets sized for this 13-operation target. Build needs ~4 turns to seed the owned objects an

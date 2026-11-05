@@ -21,7 +21,7 @@ pytestmark = pytest.mark.llm
 @pytest.fixture(scope="module")
 def settings():
     s = load_settings()
-    s.llm.model = "anthropic/claude-haiku-4.5"  # integration tests run on the cheap model
+    s.llm.model = "anthropic/claude-haiku-5.5"  # integration tests run on the cheap model
     s.llm.analysis_model = ""
     return s
 
@@ -194,6 +194,9 @@ def test_ai_selects_value_from_opaque_enum(settings):
 
 def test_llm_judge_rates_plan_plausible(spec, settings):
     """An independent LLM judge rates the AI strategy's planned call sequence as sensible exploration."""
+    # Freeform mode so the plan is LLM-authored (the sweep's first turn is a deterministic GET
+    # enumeration, which has nothing to judge until an id is harvested).
+    settings.test.attack_mode = "freeform"
     ctx = StrategyContext(
         spec=spec,
         relations=[_relation()],
@@ -201,9 +204,14 @@ def test_llm_judge_rates_plan_plausible(spec, settings):
         settings=settings,
         operations=views.operations(spec),
     )
-    strat = AIStrategy(ctx, max_turns=1)
-    actions = strat.plan()
+    strat = AIStrategy(ctx, max_turns=3)
+    actions = []
+    for _ in range(3):
+        actions = strat.plan()
+        if actions:
+            break
 
+    assert actions, "the strategy proposed no calls to judge"
     judge = build_chat_model(settings).with_structured_output(Judgement)
     verdict = judge.invoke(
         "You audit an API exploration agent doing authorization testing. The API has "
