@@ -20,7 +20,7 @@ import json
 import logging
 from itertools import product
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.prompts import PromptTemplate
@@ -452,7 +452,10 @@ class AIStrategy(Strategy):
         cap = max(1, self.ctx.settings.test.attack_ids_per_op)
         combos = linked_combinations(self.ctx.field_repo, candidate_lists, cap)
         combos.sort(key=lambda combo: sum(rank(v) for v in combo))
-        return [{f"path:{p.name}": v for p, v in zip(path_params, combo, strict=False)} for combo in combos[:cap]]
+        return [
+            {f"path:{p.name}": v for p, v in zip(path_params, combo, strict=False)}
+            for combo in combos[:cap]
+        ]
 
     def _ownership_rank(self):
         """A ranker for victim ids: 0 created, 1 exclusive (never seen by the attacker), 2 visible to
@@ -569,9 +572,9 @@ class AIStrategy(Strategy):
         if file_inputs:
             request.files = {
                 _field_name(bi.json_pointer): FilePart(
-                    content=bi.choice.content,
-                    filename=bi.choice.filename,
-                    content_type=bi.choice.content_type,
+                    content=cast(FileChoice, bi.choice).content,
+                    filename=cast(FileChoice, bi.choice).filename,
+                    content_type=cast(FileChoice, bi.choice).content_type,
                 )
                 for bi in file_inputs
             }
@@ -690,6 +693,8 @@ def _creation_plan(relations: list[dict], ops_by_key: dict) -> list[dict]:
     consumers: dict[str, set[str]] = {}
     for rel in relations:
         src, tgt = rel.get("source_key"), rel.get("target_key")
+        if src is None or tgt is None:
+            continue
         src_op, tgt_op = ops_by_key.get(src), ops_by_key.get(tgt)
         if not src_op or not tgt_op or src_op.method != "POST" or tgt == src:
             continue

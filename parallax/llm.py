@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import atexit
 import logging
+from typing import cast
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_openai import ChatOpenAI
@@ -28,7 +29,7 @@ def usage_totals(handler: UsageMetadataCallbackHandler) -> dict[str, int]:
     totals = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
     for usage in handler.usage_metadata.values():
         for key in totals:
-            totals[key] += usage.get(key, 0) or 0
+            totals[key] += cast(int, usage.get(key, 0) or 0)
     return totals
 
 

@@ -14,6 +14,7 @@ relations.batch_size=4` yields an int, not the string `"4"`.
 from __future__ import annotations
 
 from dataclasses import dataclass, field, is_dataclass
+from typing import Any
 
 import typer
 from rich.console import Console
@@ -98,7 +99,7 @@ def _apply_override(settings: Settings, assignment: str) -> None:
         raise CliError(f"--set expects 'section.key=value', got {assignment!r}")
     path, raw = assignment.split("=", 1)
     parts = path.strip().split(".")
-    target = settings
+    target: Any = settings
     for name in parts[:-1]:
         target = getattr(target, name, None)
         if not is_dataclass(target):

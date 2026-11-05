@@ -15,7 +15,7 @@ from __future__ import annotations
 import json as _json
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from parallax.target.auth_template import references_credential, render
 from parallax.target.manifest import AuthConfig, ExtractFrom, InjectInto
@@ -122,7 +122,7 @@ def requests_transport(req: HttpRequest, timeout: float) -> HttpResponse:
     return HttpResponse(
         status_code=resp.status_code,
         headers=dict(resp.headers),
-        cookies=resp.cookies.get_dict(),
+        cookies=cast("dict[str, str]", resp.cookies.get_dict()),
         body=body,
         text=resp.text,
     )
